@@ -832,6 +832,13 @@ def _count_cell(count):
     return u'<td{0}>{1}</td>'.format(css_class, count)
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def _examples_html(key, heading):
     examples = _examples.get(key)
     if not examples:
@@ -841,7 +848,7 @@ def _examples_html(key, heading):
         u'<li>{0} &mdash; <code>{1}</code></li>'.format(_ref_link(_he(ref), _goto(ref)), snip)
         for ref, snip in examples)
     more = u'' if total <= len(examples) else u'<p>+{0} more not shown.</p>'.format(total - len(examples))
-    return u'<p><b>{0} ({1}):</b></p><ul>{2}</ul>{3}'.format(_he(heading), total, rows, more)
+    return u'<p><b>{0} ({1}):</b></p><ul>{2}</ul>{3}'.format(_he(heading), _found_html(total, total), rows, more)
 
 
 def write_html_report(html_path, project_name):
@@ -858,6 +865,7 @@ def write_html_report(html_path, project_name):
     lines.append(u'code b{background:#ffe58a}')
     lines.append(u'td.hit{background:#ffe58a}')
     lines.append(u'h2{margin-top:28px}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Marker Space Check</h1>')
     if _links_on:
@@ -941,7 +949,7 @@ def write_html_report(html_path, project_name):
                 u'<li>{0} &mdash; <code>{1}</code></li>'.format(_ref_link(_he(ref), _goto(ref)), snip)
                 for ref, snip in examples)
             more = u'' if total <= len(examples) else u'<p>+{0} more not shown.</p>'.format(total - len(examples))
-            lines.append(u'<p><b>\\{0} found ({1}):</b></p><ul>{2}</ul>{3}'.format(_he(endmarker), total, rows, more))
+            lines.append(u'<p><b>\\{0} found ({1}):</b></p><ul>{2}</ul>{3}'.format(_he(endmarker), _found_html(total, total), rows, more))
     else:
         lines.append(u'<p>None found.</p>')
     section_num += 1
@@ -960,7 +968,7 @@ def write_html_report(html_path, project_name):
                 u'<li>{0} &mdash; <code>{1}</code></li>'.format(_ref_link(_he(ref), _goto(ref)), snip)
                 for ref, snip in examples)
             more = u'' if total <= len(examples) else u'<p>+{0} more not shown.</p>'.format(total - len(examples))
-            lines.append(u'<p><b>\\{0} ({1}):</b></p><ul>{2}</ul>{3}'.format(_he(marker), total, rows, more))
+            lines.append(u'<p><b>\\{0} ({1}):</b></p><ul>{2}</ul>{3}'.format(_he(marker), _found_html(total, total), rows, more))
     else:
         lines.append(u'<p>None found.</p>')
     section_num += 1

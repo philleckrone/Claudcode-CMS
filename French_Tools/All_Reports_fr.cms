@@ -1,7 +1,7 @@
 ﻿\check Tous les rapports
 \submenu Outils_Français
 \script All_Reports_fr.py
-\description Exécute le rapport de la table des matières, des titres, des titres de section, des guillemets, des erreurs de poésie, des styles imbriqués, des espaces autour des marqueurs, des notes de bas de page, des légendes d’illustrations et des majuscules en début de verset, dans cet ordre, et réunit leurs rapports HTML en un seul RapportTousLesRapports.html (ouvert automatiquement). Cette liste de résultats n’est volontairement qu’un message d’état : exécutez une vérification seule pour avoir sa liste détaillée de problèmes. Une vérification dont le script est introuvable apparaît comme section ignorée, sans arrêter l’exécution. Les options Inclure permettent de désactiver des vérifications pour une exécution ; elles sont toutes à Oui par défaut. Les autres options sont celles des majuscules en début de verset, qui lui sont transmises quand il s’exécute.
+\description Exécute le rapport de la table des matières, des titres, des titres de section, des guillemets, des erreurs de poésie, des styles imbriqués, des espaces autour des marqueurs, des notes de bas de page, des légendes d’illustrations et des majuscules en début de verset, dans cet ordre, et réunit leurs rapports HTML en un seul RapportTousLesRapports.html (ouvert automatiquement). Cette liste de résultats n’est volontairement qu’un message d’état : exécutez une vérification seule pour avoir sa liste détaillée de problèmes. Une vérification dont le script est introuvable apparaît comme section ignorée, sans arrêter l’exécution. Chaque vérification utilise les réglages enregistrés pour elle dans ce projet, ceux choisis lors de sa dernière exécution seule. Les options Inclure permettent de désactiver des vérifications pour une exécution ; elles sont toutes à Oui par défaut. Les autres options sont celles des majuscules en début de verset, qui lui sont transmises quand il s’exécute.
 \books
 \noText
 \toList
@@ -89,12 +89,12 @@
 
 \optionName IgnoreStyles
 \optionLocalizedName Styles de caractère à ignorer
-\optionDescription Transmis au rapport des majuscules en début de verset. Noms de styles de caractère USFM (sans barre oblique inverse), séparés par des virgules, dont le texte est exclu pour trouver le dernier caractère d’un verset. Pour des styles comme qs (Sélah) ou pn (noms propres) qui ne se terminent pas par une ponctuation de fin de phrase.
+\optionDescription Transmis au rapport des majuscules en début de verset. Noms de styles de caractère USFM (sans barre oblique inverse), séparés par des virgules, dont le texte est exclu pour trouver le dernier caractère d’un verset. Par défaut : qs (Sélah), pour qu’un Sélah en fin de verset ne soit pas pris pour son dernier caractère. Ajoutez-en d’autres, comme pn (noms propres), qui ne se terminent pas par une ponctuation de fin de phrase.
 \optionDefault
 
 \optionName IgnoreParaStyles
 \optionLocalizedName Styles de paragraphe à ignorer
-\optionDescription Transmis au rapport des majuscules en début de verset. Noms de marqueurs de paragraphe USFM (sans barre oblique inverse), séparés par des virgules, dont le texte est exclu pour trouver le dernier caractère d’un verset. Valeur par défaut : sp (locuteur), r (référence parallèle), ms/mr (division majeure), sr (plage de la section). Les titres de section (s, s1, s2...) sont écartés automatiquement, sans cette option. Un changement de paragraphe dont le seul texte avant le verset suivant vient de ces styles (p. ex. titre \s1, puis locuteur \sp, puis \q1) supprime aussi la vérification.
+\optionDescription Transmis au rapport des majuscules en début de verset. Noms de marqueurs de paragraphe USFM (sans barre oblique inverse), séparés par des virgules, dont le texte est exclu pour trouver le dernier caractère d’un verset. Valeur par défaut : sp (locuteur), r (référence parallèle), ms/mr (division majeure), sr (plage de la section), qa (nom de lettre acrostiche). Les titres de section (s, s1, s2...) sont écartés automatiquement, sans cette option. Un changement de paragraphe dont le seul texte avant le verset suivant vient de ces styles (p. ex. titre \s1, puis locuteur \sp, puis \q1) supprime aussi la vérification.
 \optionDefault sp, r, ms, mr, sr
 
 \optionName PrefixesToIgnore

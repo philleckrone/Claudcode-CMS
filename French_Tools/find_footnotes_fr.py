@@ -703,6 +703,13 @@ _ONLY_WITHOUT_CHECK_ASCII = (u'L\'option "Afficher seulement les notes ayant un 
                              u'mais aucune verification des majuscules ne l\'est ; toutes les notes sont donc affichees.')
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -723,6 +730,7 @@ def write_html_report(html_path, project_name):
     lines.append(u'.indent{display:inline-block;width:2ch}')
     lines.append(u'tr.flagged td{background:#ffe9d6}')
     lines.append(u'.flag{display:block;color:#c00000;font-weight:bold;margin-top:3px}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Rapport des notes de bas de page</h1>')
     if _links_on:
@@ -769,9 +777,9 @@ def write_html_report(html_path, project_name):
             if _check_after_fr:
                 checks.append(u'majuscule après le premier marqueur qui suit \\fr')
             flagged = len([o for o in _occurrences if o['flags']])
-            lines.append(u'<p>Majuscules vérifiées : {0}. <b>{1} note(s) signalée(s)</b> '
+            lines.append(u'<p>Majuscules vérifiées : {0}. <b>{1}</b> '
                          u'(surlignées ci-dessous).</p>'.format(
-                _he(u' ; '.join(checks)), flagged))
+                _he(u' ; '.join(checks)), _found_html(u'{0} note(s) signalée(s)'.format(flagged), flagged)))
         if _only_capital:
             ordered = [o for o in ordered if o['flags']]
             lines.append(u'<p><b>{0} note(s) affichée(s) sur {1} : seulement celles qui ont '

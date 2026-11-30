@@ -516,6 +516,13 @@ def _s_cell(s_segments):
     return u' '.join(parts)
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -528,6 +535,7 @@ def write_html_report(html_path, project_name):
     lines.append(u'th{background:#ddd}')
     lines.append(u'.missing{color:#999;font-style:italic}')
     lines.append(u'.check{text-align:center}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Informe de Encabezados de Sección</h1>')
     if _links_on:
@@ -550,9 +558,9 @@ def write_html_report(html_path, project_name):
     if _include_references:
         summary_parts.append(u'{0} referencia(s) \\r independiente(s)'.format(_total_r_standalone))
     if _flag_punctuation:
-        summary_parts.append(u'{0} marcado(s) por puntuación'.format(_total_punct_flagged))
+        summary_parts.append(_found_html(u'{0} marcado(s) por puntuación'.format(_total_punct_flagged), _total_punct_flagged))
     if _flag_followed_by_m:
-        summary_parts.append(u'{0} marcado(s) \\s/\\m'.format(_total_m_flagged))
+        summary_parts.append(_found_html(u'{0} marcado(s) \\s/\\m'.format(_total_m_flagged), _total_m_flagged))
     lines.append(u'<p>{0}.</p>'.format(u', '.join(summary_parts)))
     if _filtering:
         lines.append(u'<p><b>Mostrando solo los encabezados de sección {0}: {1} de {2}.</b></p>'.format(

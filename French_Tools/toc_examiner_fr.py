@@ -772,13 +772,20 @@ def _counts_text(counts):
     return u', '.join(u'{0} \u00d7 {1}'.format(n, _style_label(s)) for (s, n) in parts)
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def _numbered_section(lines):
     # Rows here start with <tr><td class=...>, never <tr><td><b>: Project
     # Checker's harness (report_extract.toc) collects the main table's rows
     # by that prefix.
     lines.append(u'<h2>Livres numérotés (1, 2, 3) : écriture du numéro</h2>')
-    lines.append(u'<p>{0} livre(s) numéroté(s), {1} incohérence(s) trouvée(s).</p>'.format(
-        len(_numbered), _numbered_issue_count))
+    lines.append(u'<p>{0} livre(s) numéroté(s), {1}.</p>'.format(
+        len(_numbered), _found_html(u'{0} incohérence(s) trouvée(s)'.format(_numbered_issue_count), _numbered_issue_count)))
     if _book_names_diag is not None and not _book_names_diag['found']:
         lines.append(u'<p><i>Remarque : BookNames.xml est introuvable, ses noms ne sont donc pas inclus.</i></p>')
     if len(_numbered) < 2:
@@ -859,6 +866,7 @@ def write_html_report(html_path, project_name):
         lines.append(u'.bk{font-weight:bold}')
         lines.append(u'.odd{background:#fdd}')
         lines.append(u'.usual{background:#eee;font-style:italic}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Rapport de la table des matières</h1>')
     if _links_on:
@@ -875,7 +883,8 @@ def write_html_report(html_path, project_name):
                       u'le texte des \\mt sera affiché sans le style de chaque niveau.</i></p>'.format(
             _he(_mt_styles_diag['usfm_path'] or u'(dossier du projet introuvable)')))
 
-    lines.append(u'<p>{0} livre(s) examiné(s), {1} problème(s) trouvé(s).</p>'.format(len(_seen_books), _issue_count))
+    lines.append(u'<p>{0} livre(s) examiné(s), {1}.</p>'.format(
+        len(_seen_books), _found_html(u'{0} problème(s) trouvé(s)'.format(_issue_count), _issue_count)))
 
     if not _report_rows:
         lines.append(u'<p><i>Aucun problème trouvé.</i></p>')

@@ -1,7 +1,7 @@
 ﻿\check Todos los informes
 \submenu Herramientas_Español
 \script All_Reports_sp.py
-\description Ejecuta el Informe de los TOC, de los títulos, de los encabezados de sección, de comillas, de errores en q, de estilos anidados, de espacios en marcadores, de las notas al pie, de leyendas de figuras y de mayúscula al inicio de versículo, en ese orden, y reúne sus informes HTML en un solo InformeTodosLosInformes.html (se abre automáticamente). Esta lista de resultados es a propósito solo un mensaje de estado: ejecute una verificación por separado si necesita su lista detallada de problemas. Una verificación cuyo script no se encuentra aparece como sección omitida en lugar de detener la ejecución. Las opciones Incluir permiten desactivar verificaciones para una ejecución; todas son Sí por defecto. Las demás opciones son las de Mayúscula al inicio de versículo, que se le pasan cuando se ejecuta.
+\description Ejecuta el Informe de los TOC, de los títulos, de los encabezados de sección, de comillas, de errores en q, de estilos anidados, de espacios en marcadores, de las notas al pie, de leyendas de figuras y de mayúscula al inicio de versículo, en ese orden, y reúne sus informes HTML en un solo InformeTodosLosInformes.html (se abre automáticamente). Esta lista de resultados es a propósito solo un mensaje de estado: ejecute una verificación por separado si necesita su lista detallada de problemas. Una verificación cuyo script no se encuentra aparece como sección omitida en lugar de detener la ejecución. Cada verificación usa la configuración guardada para ella en este proyecto, la que se eligió la última vez que se ejecutó sola. Las opciones Incluir permiten desactivar verificaciones para una ejecución; todas son Sí por defecto. Las demás opciones son las de Mayúscula al inicio de versículo, que se le pasan cuando se ejecuta.
 \books
 \noText
 \toList
@@ -69,17 +69,17 @@
 
 \optionName IgnoreBiblicalTerms
 \optionLocalizedName Ignorar Términos bíblicos con mayúscula
-\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Establezca en Sí para omitir una palabra o frase con mayúscula que sea una traducción en los Términos bíblicos del proyecto (TermRenderings.xml), como un nombre propio. Establezca en No para marcarlas también; en ese caso los prefijos/sufijos a ignorar se aplican solo a las Palabras a ignorar y a la lista de palabras.
+\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Escoge "Sí" para omitir una palabra o frase con mayúscula que sea una traducción en los Términos bíblicos del proyecto (TermRenderings.xml), como un nombre propio. Escoge "No" para marcarlas también; en ese caso los prefijos/sufijos a ignorar se aplican solo a las Palabras a ignorar y a la lista de palabras.
 \optionDefault Yes
 
 \optionName IgnoreWordlistCapitals
 \optionLocalizedName Ignorar palabras con mayúscula de la Lista de palabras
-\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Establezca en Sí para omitir una palabra que la Lista de palabras del proyecto marca como siempre con mayúscula (una grafía específica en SpellingStatus.xml, p. ej. Galilaaya). También se omite si lleva uno de los prefijos/sufijos a ignorar.
+\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Escoge "Sí" para omitir una palabra que la Lista de palabras del proyecto marca como siempre con mayúscula (una grafía específica en SpellingStatus.xml, p. ej. Galilaaya). También se omite si lleva uno de los prefijos/sufijos a ignorar.
 \optionDefault Yes
 
 \optionName IgnoreCapAfterQuote
 \optionLocalizedName Ignorar mayúscula después de comilla de apertura
-\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Establezca en Sí para suprimir errores donde un versículo comienza con una palabra en mayúscula inmediatamente después de una comilla de apertura (p. ej., discurso directo). Los caracteres que se tratan como apertura se configuran en la opción Caracteres de apertura de cita.
+\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Escoge "Sí" para suprimir errores donde un versículo comienza con una palabra en mayúscula inmediatamente después de una comilla de apertura (p. ej., discurso directo). Los caracteres que se tratan como apertura se configuran en la opción Caracteres de apertura de cita.
 \optionDefault No
 
 \optionName QuoteOpeningChars
@@ -89,12 +89,12 @@
 
 \optionName IgnoreStyles
 \optionLocalizedName Estilos de carácter para ignorar
-\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Lista separada por comas de nombres de estilos de carácter USFM (sin barra invertida) cuyo texto se excluye al detectar el último carácter de un versículo. Use para estilos como qs (Selah) o pn (nombres propios) que no terminan con puntuación de fin de oración.
+\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Lista separada por comas de nombres de estilos de carácter USFM (sin barra invertida) cuyo texto se excluye al detectar el último carácter de un versículo. Por defecto es qs (Selah), para que un Selah al final de un versículo no se tome como su último carácter. Agregue otros, como pn (nombres propios), que no terminan con puntuación de fin de oración.
 \optionDefault
 
 \optionName IgnoreParaStyles
 \optionLocalizedName Estilos de párrafo para ignorar
-\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Lista separada por comas de nombres de marcadores de párrafo USFM (sin barra invertida) cuyo texto se excluye al calcular el último carácter de un versículo. El valor predeterminado cubre: sp (locutor), r (referencia paralela), ms/mr (sección mayor), sr (rango de sección). Los encabezados de sección (s, s1, s2...) se suprimen automáticamente. Un salto de párrafo cuyo único texto antes del siguiente versículo es de estos estilos (p. ej. encabezado \s1, luego locutor \sp, luego \q1) también suprime la verificación.
+\optionDescription Se pasa al Informe de mayúscula al inicio de versículo. Lista separada por comas de nombres de marcadores de párrafo USFM (sin barra invertida) cuyo texto se excluye al calcular el último carácter de un versículo. El valor predeterminado cubre: sp (locutor), r (referencia paralela), ms/mr (sección mayor), sr (rango de sección), qa (nombre de letra acróstica). Los encabezados de sección (s, s1, s2...) se suprimen automáticamente. Un salto de párrafo cuyo único texto antes del siguiente versículo es de estos estilos (p. ej. encabezado \s1, luego locutor \sp, luego \q1) también suprime la verificación.
 \optionDefault sp, r, ms, mr, sr
 
 \optionName PrefixesToIgnore

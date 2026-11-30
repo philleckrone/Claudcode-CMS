@@ -706,6 +706,13 @@ def _log_crash(label, exc):
 
 _report_rows = []  # dicts: ref, goto, verse_num, before, after_html
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name, rows):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -718,11 +725,12 @@ def write_html_report(html_path, project_name, rows):
     lines.append(u'th{background:#ddd}')
     lines.append(u'.err{color:#c00;font-weight:bold}')
     lines.append(u'.vn{color:#666;font-weight:bold}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Rapport des majuscules en début de verset</h1>')
     if project_name:
         lines.append(u'<p>Projet : <b>{0}</b></p>'.format(_he(project_name)))
-    lines.append(u'<p>{0} cas signalé(s).</p>'.format(len(rows)))
+    lines.append(u'<p>{0}.</p>'.format(_found_html(u'{0} cas signalé(s)'.format(len(rows)), len(rows))))
     if rows and _links_on:
         lines.append(_ptx_goto.hint_html('fr'))
 

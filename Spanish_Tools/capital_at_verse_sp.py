@@ -708,6 +708,13 @@ _report_rows = []  # dicts: ref, goto, verse_num, before, after_html
 
 _REPORT_TITLE = u'Informe de Mayúscula al Inicio de Versículo'
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name, rows):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -720,11 +727,12 @@ def write_html_report(html_path, project_name, rows):
     lines.append(u'th{background:#ddd}')
     lines.append(u'.err{color:#c00;font-weight:bold}')
     lines.append(u'.vn{color:#666;font-weight:bold}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>{0}</h1>'.format(_REPORT_TITLE))
     if project_name:
         lines.append(u'<p>Proyecto: <b>{0}</b></p>'.format(_he(project_name)))
-    lines.append(u'<p>{0} incidencia(s) marcada(s).</p>'.format(len(rows)))
+    lines.append(u'<p>{0}.</p>'.format(_found_html(u'{0} incidencia(s) marcada(s)'.format(len(rows)), len(rows))))
     if rows and _links_on:
         lines.append(_ptx_goto.hint_html(True))
 

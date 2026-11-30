@@ -333,6 +333,115 @@ def _resolve_script_path(filename, subfolder):
     return None
 
 
+# ---------------------------------------------------------------------------
+# Each check's own saved settings. Paratext gives a script only the options
+# declared in ITS OWN .cms (as builtins), so without this every check run
+# from here would fall back to its script's defaults and ignore what the
+# user set when running that check on its own. The values are read the way
+# Paratext's runner reads them (CMSOption.GetValue, checked in Paratext
+# 9.5): the project setting of that name, live from Paratext
+# (ScrTextPy.GetParameterValue = Settings.GetSetting(name, "", true)), with
+# "NullValue" meaning empty and an empty setting meaning the \optionDefault.
+# Outside Paratext (no GetParameterValue) the project's Settings.xml is read.
+# ---------------------------------------------------------------------------
+_xml_settings_cache = []
+
+
+def _xml_setting(name):
+    if not _xml_settings_cache:
+        text = u''
+        try:
+            if _directory:
+                with open(_open_path(os.path.join(_directory, u'Settings.xml')), 'rb') as f:
+                    text = f.read().decode('utf-8-sig', 'replace')
+        except Exception as e:
+            _log_crash(u'Settings.xml', e)
+        _xml_settings_cache.append(text)
+    text = _xml_settings_cache[0]
+    if not text:
+        return None
+    start = u'<' + name + u'>'
+    i = text.find(start)
+    if i == -1:
+        return None
+    j = text.find(u'</' + name + u'>', i)
+    if j == -1:
+        return None
+    value = text[i + len(start):j]
+    return (value.replace(u'&lt;', u'<').replace(u'&gt;', u'>').replace(u'&quot;', u'"')
+                 .replace(u'&apos;', u"'").replace(u'&amp;', u'&'))
+
+
+def _project_setting(name):
+    scr = getattr(checking, 'scr', None)
+    getter = getattr(scr, 'GetParameterValue', None) if scr is not None else None
+    if getter is not None:
+        value = getter(name)
+        if value is None:
+            return None
+        if isinstance(value, bytes):
+            value = value.decode('utf-8', 'replace')
+        return value
+    return _xml_setting(name)
+
+
+def _find_cms(script_path):
+    # The .cms whose \script line names this script, in the script's folder.
+    folder = os.path.dirname(script_path)
+    want = os.path.basename(script_path).lower()
+    for name in sorted(os.listdir(folder)):
+        if not name.lower().endswith('.cms'):
+            continue
+        try:
+            with open(os.path.join(folder, name), 'rb') as f:
+                text = f.read().decode('utf-8-sig', 'replace')
+        except Exception:
+            continue
+        for line in text.splitlines():
+            if line.startswith(u'\\script ') and line[8:].strip().lower() == want:
+                return text
+    return None
+
+
+def _check_options(script_path):
+    options = {}
+    text = _find_cms(script_path)
+    if text is None:
+        return options
+    name = None
+    defaults = []
+    for line in text.splitlines():
+        if line.startswith(u'\\optionName '):
+            name = line[12:].strip()
+            if name:
+                defaults.append([name, u''])
+        elif line.startswith(u'\\optionDefault') and name and defaults and defaults[-1][0] == name:
+            defaults[-1][1] = line[14:].strip()
+    for name, default in defaults:
+        value = None
+        try:
+            value = _project_setting(name)
+        except Exception as e:
+            _log_crash(u'option ' + name, e)
+        if value is not None:
+            value = value.strip()
+        if value == u'NullValue':
+            value = u''
+        elif not value:
+            value = default
+        # Paratext passes integer-looking values as int, unless they start with 0.
+        if value.isdigit() and not (len(value) > 1 and value.startswith(u'0')):
+            try:
+                value = int(value)
+            except ValueError:
+                pass
+        try:
+            options[str(name)] = value
+        except UnicodeEncodeError:
+            pass
+    return options
+
+
 class _Swallow(object):
     def __init__(self, wrapped):
         self._w = wrapped
@@ -400,6 +509,12 @@ try:
             _fresh_globals.update(_CAV_OPTIONS)
         if _filename == 'quotation_examiner_fr.py':
             _fresh_globals.update(_QUOTE_EXAMINER_OPTIONS)
+        # The check's own saved settings (see _check_options) win over the
+        # fixed values above; a .cms that can't be read changes nothing.
+        try:
+            _fresh_globals.update(_check_options(_script_path))
+        except Exception as e:
+            _log_crash(u'{0} (options)'.format(_title), e)
 
         try:
             with open(_script_path, 'rb') as _f:

@@ -863,6 +863,13 @@ def _s_cell(s_segments, flagged=None):
     return u' '.join(parts)
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -875,6 +882,7 @@ def write_html_report(html_path, project_name):
     lines.append(u'th{background:#ddd}')
     lines.append(u'.missing{color:#999;font-style:italic}')
     lines.append(u'.check{text-align:center}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Find Section Heads Report</h1>')
     if _links_on:
@@ -899,12 +907,12 @@ def write_html_report(html_path, project_name):
     # Always shown, regardless of the FlagPunctuation/FlagFollowedByM option
     # states, so these two facts are never hidden by a toggle the user
     # forgot to enable.
-    summary_parts.append(u'{0} section heading(s) end with punctuation'.format(_total_ends_with_punct))
-    summary_parts.append(u'{0} section heading(s) followed by \\m'.format(_total_m_flagged))
+    summary_parts.append(_found_html(u'{0} section heading(s) end with punctuation'.format(_total_ends_with_punct), _total_ends_with_punct))
+    summary_parts.append(_found_html(u'{0} section heading(s) followed by \\m'.format(_total_m_flagged), _total_m_flagged))
     if _flag_punctuation:
-        summary_parts.append(u'{0} flagged for punctuation anywhere in the text'.format(_total_punct_flagged))
+        summary_parts.append(_found_html(u'{0} flagged for punctuation anywhere in the text'.format(_total_punct_flagged), _total_punct_flagged))
     if _flag_non_title_caps:
-        summary_parts.append(u'{0} section heading(s) contain a non-title initial capital'.format(_total_non_title_caps))
+        summary_parts.append(_found_html(u'{0} section heading(s) contain a non-title initial capital'.format(_total_non_title_caps), _total_non_title_caps))
     lines.append(u'<p>{0}.</p>'.format(u', '.join(summary_parts)))
     if _filtering:
         lines.append(u'<p><b>Showing only section headings {0}: {1} of {2}.</b></p>'.format(

@@ -1008,7 +1008,14 @@ def _count_cell(count, bucket):
     return u'<td{0}>{1}</td>'.format(css_class, count)
 
 
-def _examples_html(key, label=None):
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
+def _examples_html(key, label=None, problem=False):
     lst = _examples.get(key, [])
     if not lst:
         return u''
@@ -1017,8 +1024,10 @@ def _examples_html(key, label=None):
         for ref, snippet in lst
     )
     heading = label if label else u'Exemples'
-    return u'<details><summary>{0} ({1} affiché(s))</summary><ul>{2}</ul></details>'.format(
-        _he(heading), len(lst), rows)
+    summary = u'{0} ({1} affiché(s))'.format(_he(heading), len(lst))
+    if problem:
+        summary = _found_html(summary, len(lst))
+    return u'<details><summary>{0}</summary><ul>{1}</ul></details>'.format(summary, rows)
 
 
 def write_html_report(html_path, project_name):
@@ -1034,6 +1043,7 @@ def write_html_report(html_path, project_name):
     lines.append(u'.warn{background:#ffd0d0}')
     lines.append(u'code{white-space:pre-wrap}')
     lines.append(u'h2{margin-top:28px}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Examen des guillemets</h1>')
     if _links_on:
@@ -1110,13 +1120,13 @@ def write_html_report(html_path, project_name):
             for u in shown)
         more = u'' if len(_unclosed) <= _max_examples else u'<p>+{0} autre(s) non affiché(s).</p>'.format(
             len(_unclosed) - _max_examples)
-        lines.append(u'<b>{0} citation(s) non fermée(s) à la fin du livre&nbsp;:</b><ul>{1}</ul>{2}'.format(
-            len(_unclosed), rows, more))
+        lines.append(u'<b>{0}&nbsp;:</b><ul>{1}</ul>{2}'.format(
+            _found_html(u'{0} citation(s) non fermée(s) à la fin du livre'.format(len(_unclosed)), len(_unclosed)), rows, more))
     else:
         lines.append(u'<p>Aucun trouvé.</p>')
     orphan_any = False
     for c in sorted(_stats.keys()):
-        html = _examples_html((c, 'closer_orphan'), u'{0} employé comme fermant sans ouvrant correspondant'.format(_fmt_char(c)))
+        html = _examples_html((c, 'closer_orphan'), u'{0} employé comme fermant sans ouvrant correspondant'.format(_fmt_char(c)), True)
         if html:
             orphan_any = True
             lines.append(html)
@@ -1133,7 +1143,7 @@ def write_html_report(html_path, project_name):
                   u'd’un paragraphe ou d’une ligne de poésie, sans citation ouverte&nbsp;:</p>')
     susp_any = False
     for c in sorted(_stats.keys()):
-        html = _examples_html((c, 'continuer_suspicious'), u'{0} en début de paragraphe sans citation ouverte'.format(_fmt_char(c)))
+        html = _examples_html((c, 'continuer_suspicious'), u'{0} en début de paragraphe sans citation ouverte'.format(_fmt_char(c)), True)
         if html:
             susp_any = True
             lines.append(html)
@@ -1144,7 +1154,7 @@ def write_html_report(html_path, project_name):
     lines.append(u'<h2>5. Positions inhabituelles</h2>')
     unusual_any = False
     for c in sorted(_stats.keys()):
-        html = _examples_html((c, 'other_unusual'), u'{0} à une position inattendue'.format(_fmt_char(c)))
+        html = _examples_html((c, 'other_unusual'), u'{0} à une position inattendue'.format(_fmt_char(c)), True)
         if html:
             unusual_any = True
             lines.append(html)

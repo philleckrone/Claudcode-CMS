@@ -331,6 +331,13 @@ def _display_parts(text, start, trig_start, trig_end, line_end):
             part(trig_end, max(trig_end, line_end)))
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name, findings):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -344,6 +351,7 @@ def write_html_report(html_path, project_name, findings):
     lines.append(u'h2{margin-top:28px}')
     lines.append(u'.err{color:#c00;font-weight:bold}')
     lines.append(u'.err-period{font-size:calc(1em + 2pt)}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Informe de errores en q</h1>')
     if _links_on:
@@ -361,7 +369,7 @@ def write_html_report(html_path, project_name, findings):
         ordered_msgs += [m for m in by_msg if m not in _MSG_ORDER]
         for msg in ordered_msgs:
             group = by_msg[msg]
-            lines.append(u'<h2>{0} ({1})</h2>'.format(_he(msg), len(group)))
+            lines.append(u'<h2>{0} ({1})</h2>'.format(_he(msg), _found_html(len(group), len(group))))
             lines.append(u'<table><tr><th>Referencia</th><th>Línea \\q</th></tr>')
             for f in group:
                 lines.append(u'<tr><td><b>{0}</b></td><td>{1}</td></tr>'.format(

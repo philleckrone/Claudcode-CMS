@@ -457,6 +457,13 @@ def _render_segments(segments):
     return u''.join(parts)
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -473,6 +480,7 @@ def write_html_report(html_path, project_name):
                  u'padding:0 3px;margin:0 3px 0 8px;vertical-align:middle}')
     lines.append(u'.tag-err{color:#c00;background:#fee;border-color:#c00;font-weight:bold}')
     lines.append(u'.indent{display:inline-block;width:2ch}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Rapport des styles imbriqués</h1>')
     if _links_on:
@@ -490,9 +498,10 @@ def write_html_report(html_path, project_name):
         _diag['custom_marker_count']))
 
     lines.append(u'<h2>1. Résumé</h2>')
-    lines.append(u'<p>{0} note(s) de bas de page examinée(s), dont {1} signalée(s) avec un style de '
-                  u'caractère auquel il manque le &#39;+&#39; requis.</p>'.format(
-        _total_footnotes, _flagged_footnotes))
+    lines.append(u'<p>{0} note(s) de bas de page examinée(s), dont {1}.</p>'.format(
+        _total_footnotes, _found_html(u'{0} signalée(s) avec un style de '
+                                      u'caractère auquel il manque le &#39;+&#39; requis'.format(_flagged_footnotes),
+                                      _flagged_footnotes)))
     if not _issue_counts:
         lines.append(u'<p><i>Aucun problème trouvé.</i></p>')
     else:

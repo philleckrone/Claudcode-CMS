@@ -492,6 +492,13 @@ def _h_cell(h_text):
     return u'<span class="missing">missing</span>'
 
 
+def _found_html(text, n):
+    # A count of problems shown in yellow when there is at least one.
+    if n:
+        return u'<mark class="found">{0}</mark>'.format(text)
+    return text
+
+
 def write_html_report(html_path, project_name):
     lines = []
     lines.append(u'<!DOCTYPE html>')
@@ -503,6 +510,7 @@ def write_html_report(html_path, project_name):
     lines.append(u'th,td{border:1px solid #bbb;padding:3px 8px;vertical-align:top}')
     lines.append(u'th{background:#ddd}')
     lines.append(u'.missing{color:#999;font-style:italic}')
+    lines.append(u'mark.found{background:#ff0;font-weight:bold;padding:0 2px}')
     lines.append(u'</style></head><body>')
     lines.append(u'<h1>Find Titles Report</h1>')
     if _links_on:
@@ -514,8 +522,9 @@ def write_html_report(html_path, project_name):
                       u'\\mt text will render without per-level styling.</i></p>'.format(
             _he(_mt_styles_diag['usfm_path'] or u'(project directory not found)')))
 
-    lines.append(u'<p>{0} book(s) scanned, {1} title(s) found, {2} missing.</p>'.format(
-        len(_seen_books), _title_count, _missing_count))
+    lines.append(u'<p>{0} book(s) scanned, {1} title(s) found, {2}.</p>'.format(
+        len(_seen_books), _title_count,
+        _found_html(u'{0} missing'.format(_missing_count), _missing_count)))
 
     if not _report_rows:
         lines.append(u'<p><i>No books were scanned.</i></p>')

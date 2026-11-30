@@ -168,7 +168,9 @@ CMS_TEXT = {
                         u'informes HTML en un solo InformeTodosLosInformes.html (se abre automáticamente). Esta lista '
                         u'de resultados es a propósito solo un mensaje de estado: ejecute una verificación por '
                         u'separado si necesita su lista detallada de problemas. Una verificación cuyo script no se '
-                        u'encuentra aparece como sección omitida en lugar de detener la ejecución. Las opciones '
+                        u'encuentra aparece como sección omitida en lugar de detener la ejecución. Cada verificación '
+                        u'usa la configuración guardada para ella en este proyecto, la que se eligió la última vez '
+                        u'que se ejecutó sola. Las opciones '
                         u'Incluir permiten desactivar verificaciones para una ejecución; todas son Sí por defecto. '
                         u'Las demás opciones son las de Mayúscula al inicio de versículo, que se le pasan cuando se '
                         u'ejecuta.'),
@@ -185,7 +187,9 @@ CMS_TEXT = {
                         u'RapportTousLesRapports.html (ouvert automatiquement). Cette liste de résultats n’est '
                         u'volontairement qu’un message d’état : exécutez une vérification seule pour avoir sa liste '
                         u'détaillée de problèmes. Une vérification dont le script est introuvable apparaît comme '
-                        u'section ignorée, sans arrêter l’exécution. Les options Inclure permettent de désactiver '
+                        u'section ignorée, sans arrêter l’exécution. Chaque vérification utilise les réglages '
+                        u'enregistrés pour elle dans ce projet, ceux choisis lors de sa dernière exécution seule. '
+                        u'Les options Inclure permettent de désactiver '
                         u'des vérifications pour une exécution ; elles sont toutes à Oui par défaut. Les autres '
                         u'options sont celles des majuscules en début de verset, qui lui sont transmises quand il '
                         u's’exécute.'),
