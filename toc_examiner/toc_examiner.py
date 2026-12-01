@@ -119,26 +119,37 @@ _need_mt = _compare_toc1_to_mt
 _need_booknames = _compare_toc1_to_booknames or _compare_toc2_to_booknames
 
 # ---------------------------------------------------------------------------
-# Book names (protestant canonical order, 1-66) -- same list used elsewhere
-# in this repo (find_footnotes.py, Find_caption.py, quotation_examiner.py).
-# Peripheral matter (FRT, BAK, OTH, INT, CNC, GLO, and the numbered XXA-XXG
-# files) is out of scope for this check: those files can contain several
-# \h/\toc2/\mt groups per file (one per section), so the one-header-per-book
-# model below does not apply to them.
+# Book codes in Paratext's book-number order (1-123): GEN-REV are 1-66, the
+# Deuterocanon and other books follow (TOB = 67, FRT = 100, GLO = 109,
+# TDX = 110, ...) -- the same list as Project Checker's harness. BookNames.xml
+# can hold names for any of these, so every book is checked.
+# Peripheral books (FRT, BAK, OTH, INT, CNC, GLO, TDX, NDX, XXA-XXG) can
+# contain several \h/\toc2/\mt groups (one per \periph section), so for
+# them only the header before the first \periph is used, pairs are compared
+# only when both markers are there, and a missing marker is not reported
+# (these books often have no \mt or \toc1 on purpose).
 # ---------------------------------------------------------------------------
 
-BOOK_NAMES = [
-    None,
-    u'GEN', u'EXO', u'LEV', u'NUM', u'DEU', u'JOS', u'JDG', u'RUT',
-    u'1SA', u'2SA', u'1KI', u'2KI', u'1CH', u'2CH', u'EZR', u'NEH',
-    u'EST', u'JOB', u'PSA', u'PRO', u'ECC', u'SNG', u'ISA', u'JER',
-    u'LAM', u'EZK', u'DAN', u'HOS', u'JOL', u'AMO', u'OBA', u'JON',
-    u'MIC', u'NAM', u'HAB', u'ZEP', u'HAG', u'ZEC', u'MAL', u'MAT',
-    u'MRK', u'LUK', u'JHN', u'ACT', u'ROM', u'1CO', u'2CO', u'GAL',
-    u'EPH', u'PHP', u'COL', u'1TH', u'2TH', u'1TI', u'2TI', u'TIT',
-    u'PHM', u'HEB', u'JAS', u'1PE', u'2PE', u'1JN', u'2JN', u'3JN',
-    u'JUD', u'REV',
-]
+BOOK_NAMES = [None] + (
+    u'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO '
+    u'ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT '
+    u'MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE '
+    u'2PE 1JN 2JN 3JN JUD REV TOB JDT ESG WIS SIR BAR LJE S3Y SUS BEL 1MA 2MA 3MA 4MA '
+    u'1ES 2ES MAN PS2 ODA PSS JSA JDB TBS SST DNT BLT XXA XXB XXC XXD XXE XXF XXG FRT '
+    u'BAK OTH 3ES EZA 5EZ 6EZ INT CNC GLO TDX NDX DAG PS3 2BA LBA JUB ENO 1MQ 2MQ 3MQ '
+    u'REP 4BA LAO').split()
+
+_LAST_BIBLE_BOOK = 66  # REV
+
+_PERIPHERAL_BOOKS = frozenset(
+    u'FRT BAK OTH INT CNC GLO TDX NDX XXA XXB XXC XXD XXE XXF XXG'.split())
+
+
+def _is_peripheral(book_num):
+    return _book_label(book_num) in _PERIPHERAL_BOOKS
+
+
+_PERIPH_RE = re.compile(ur'^\\periph\b', re.UNICODE | re.MULTILINE)
 
 
 def _book_label(book_num):
@@ -509,6 +520,10 @@ def _number_style(text):
 
 
 def _is_numbered_book(book_num):
+    # GEN-REV only (1SA ... 3JN), as the option's description says -- not
+    # 1MA, 2ES, ... from the Deuterocanon.
+    if book_num is None or book_num > _LAST_BIBLE_BOOK:
+        return False
     code = _book_label(book_num)
     return code[:1] in (u'1', u'2', u'3')
 
@@ -577,7 +592,7 @@ def _flush_book(book_num):
     # is HTML-report-only.
     if book_num is None or book_num < 1 or book_num >= len(BOOK_NAMES):
         return
-    if _state['header_found']:
+    if _state['header_found'] or _is_peripheral(book_num):
         return
     if not (_need_toc1 or _need_toc2 or _need_h or _need_mt):
         return
@@ -613,6 +628,16 @@ def _checkChapter_impl(reference, text, lastChapter):
             text = text.decode('utf-8')
         except (UnicodeDecodeError, UnicodeEncodeError):
             pass
+
+    peripheral = _is_peripheral(book_num)
+    if peripheral:
+        # Only the book's own header: the first chapter that has one, and
+        # only the part before the first \periph section.
+        if _state['header_found']:
+            return
+        pm = _PERIPH_RE.search(text)
+        if pm:
+            text = text[:pm.start()]
 
     matches = list(HEADER_MARKER_RE.finditer(text))
     if not matches:
@@ -669,13 +694,14 @@ def _checkChapter_impl(reference, text, lastChapter):
             u'mt': mt_combined,
         }
 
-    if _need_toc1 and toc1 is None:
+    report_missing = not peripheral
+    if report_missing and _need_toc1 and toc1 is None:
         _report(book_label, u'\\toc1 is missing', anchor, anchor + 1, u'\\toc1', None, u'', None)
-    if _need_toc2 and toc2 is None:
+    if report_missing and _need_toc2 and toc2 is None:
         _report(book_label, u'\\toc2 is missing', anchor, anchor + 1, u'\\toc2', None, u'', None)
-    if _need_h and h is None:
+    if report_missing and _need_h and h is None:
         _report(book_label, u'\\h is missing', anchor, anchor + 1, u'\\h', None, u'', None)
-    if _need_mt and not mt_parts:
+    if report_missing and _need_mt and not mt_parts:
         _report(book_label, u'\\mt is missing', anchor, anchor + 1, u'\\mt', None, u'', None)
 
     if _compare_toc1_to_mt and toc1 is not None and mt_combined is not None and toc1[0] != mt_combined:
