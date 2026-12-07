@@ -19,7 +19,7 @@
 
 \optionName IgnoreBiblicalTerms
 \optionLocalizedName Ignore capitalized Biblical Terms
-\optionDescription Set to Yes to skip a capitalized word or phrase that is a rendering in the project's Biblical Terms (TermRenderings.xml), such as a proper name. Set to No to flag these too; prefixes/suffixes to ignore then build only on Words to ignore and the wordlist.
+\optionDescription Set to Yes to skip a capitalized word or phrase that is a rendering in the project's Biblical Terms (TermRenderings.xml), such as a proper name. A rendering of several words counts only where all its words appear together (King alone is still flagged when the rendering is King David), and then none of its words is flagged. Set to No to flag these too; prefixes/suffixes to ignore then build only on Words to ignore and the wordlist.
 \optionDefault Yes
 
 \optionName IgnoreWordlistCapitals

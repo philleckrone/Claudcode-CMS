@@ -19,7 +19,7 @@
 
 \optionName IgnoreBiblicalTerms
 \optionLocalizedName Ignorer les termes bibliques avec majuscule
-\optionDescription Yes ignore un mot ou une expression avec majuscule qui est un rendu des termes bibliques du projet (TermRenderings.xml), comme un nom propre. No les signale aussi ; les préfixes/suffixes à ignorer ne s’appuient alors que sur « Mots à ignorer » et la liste de mots.
+\optionDescription Yes ignore un mot ou une expression avec majuscule qui est un rendu des termes bibliques du projet (TermRenderings.xml), comme un nom propre. Un rendu de plusieurs mots ne compte que là où tous ses mots se suivent (Roi seul reste signalé si le rendu est Roi David), et aucun de ses mots n’est alors signalé. No les signale aussi ; les préfixes/suffixes à ignorer ne s’appuient alors que sur « Mots à ignorer » et la liste de mots.
 \optionDefault Yes
 
 \optionName IgnoreWordlistCapitals

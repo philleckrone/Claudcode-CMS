@@ -445,6 +445,40 @@ def _phrase_matches_at(text, start, phrase):
         return False
     return all(_spec_matches(spec, words[i]) for i, spec in enumerate(phrase))
 
+# End offset of phrase when it matches at start, or -1 (same word walk as
+# _extract_word_seq + _phrase_matches_at).
+def _phrase_end_at(text, start, phrase):
+    pos = start
+    for i, spec in enumerate(phrase):
+        if i > 0:
+            gap_m = _PHRASE_GAP_RE.match(text, pos)
+            new_pos = gap_m.end() if gap_m else pos
+            if new_pos == pos:
+                return -1
+            pos = new_pos
+        m = _WORD_RE.match(text, pos)
+        if not m or not _spec_matches(spec, text[pos:m.end()]):
+            return -1
+        pos = m.end()
+    return pos
+
+# End offset of the longest multi-word rendering that starts at start, or -1.
+# The words up to that offset are one name (e.g. Semes in "Bet Semes"), so the
+# later words are not flagged. A first word alone is never ignored because of
+# a longer rendering: "King" counts only when "David" follows.
+def _cap_phrase_end(text, start):
+    m = _WORD_RE.match(text, start)
+    if not m:
+        return -1
+    best = -1
+    for phrase in _cap_phrases_by_first_word.get(text[start:m.end()], ()):
+        if len(phrase) > 1:
+            best = max(best, _phrase_end_at(text, start, phrase))
+    for phrase in _cap_phrases_wildcard_first:
+        if len(phrase) > 1:
+            best = max(best, _phrase_end_at(text, start, phrase))
+    return best
+
 def _match_cap_phrase(text, start):
     m = _WORD_RE.match(text, start)
     if not m:
@@ -606,11 +640,17 @@ def checkChapter(reference, text, lastChapter):
         m_fw = _WORD_RE.search(blanked[first_pos:])
         first_word_end = (first_pos + m_fw.end()) if m_fw else 0
 
+        covered_end = -1
         for wm in _WORD_RE.finditer(blanked):
-            if wm.start() < first_word_end:
-                continue
             word_str = verse_text[wm.start():wm.end()]
             if not word_str or unicodedata.category(word_str[0]) != u'Lu':
+                continue
+            # Later words of a multi-word rendering found here are skipped;
+            # the phrase is looked for even where its first word is skipped.
+            if wm.start() < covered_end:
+                continue
+            covered_end = max(covered_end, _cap_phrase_end(blanked, wm.start()))
+            if wm.start() < first_word_end:
                 continue
             preceding = _preceding_real_char(blanked, wm.start())
             if preceding is None:

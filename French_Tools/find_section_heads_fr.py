@@ -450,6 +450,40 @@ def _phrase_matches_at(text, start, phrase):
     return all(_spec_matches(spec, words[i]) for i, spec in enumerate(phrase))
 
 
+# End offset of phrase when it matches at start, or -1 (same word walk as
+# _extract_word_seq + _phrase_matches_at).
+def _phrase_end_at(text, start, phrase):
+    pos = start
+    for i, spec in enumerate(phrase):
+        if i > 0:
+            gap_m = _PHRASE_GAP_RE.match(text, pos)
+            new_pos = gap_m.end() if gap_m else pos
+            if new_pos == pos:
+                return -1
+            pos = new_pos
+        m = _WORD_RE.match(text, pos)
+        if not m or not _spec_matches(spec, text[pos:m.end()]):
+            return -1
+        pos = m.end()
+    return pos
+
+# End offset of the longest multi-word rendering that starts at start, or -1.
+# The words up to that offset are one name (e.g. Semes in "Bet Semes"), so the
+# later words are not flagged. A first word alone is never ignored because of
+# a longer rendering: "King" counts only when "David" follows.
+def _cap_phrase_end(text, start):
+    m = _WORD_RE.match(text, start)
+    if not m:
+        return -1
+    best = -1
+    for phrase in _cap_phrases_by_first_word.get(text[start:m.end()], ()):
+        if len(phrase) > 1:
+            best = max(best, _phrase_end_at(text, start, phrase))
+    for phrase in _cap_phrases_wildcard_first:
+        if len(phrase) > 1:
+            best = max(best, _phrase_end_at(text, start, phrase))
+    return best
+
 def _match_cap_phrase(text, start):
     m = _WORD_RE.match(text, start)
     if not m:
@@ -531,12 +565,19 @@ def _scan_non_title_caps(s_plain_parts):
         if not plain:
             continue
         scan = USFM_MARKER_RE.sub(lambda m: u' ' * len(m.group(0)), plain)
+        covered_end = -1
         for word_i, wm in enumerate(_WORD_RE.finditer(scan)):
-            if not seen_first_word:
-                seen_first_word = True
-                continue
             word_str = scan[wm.start():wm.end()]
+            first = not seen_first_word
+            seen_first_word = True
             if unicodedata.category(word_str[0]) != u'Lu':
+                continue
+            # Later words of a multi-word rendering found here are skipped;
+            # the phrase is looked for at the row's first word too.
+            if wm.start() < covered_end:
+                continue
+            covered_end = max(covered_end, _cap_phrase_end(scan, wm.start()))
+            if first:
                 continue
             if _is_ignored_at(scan, wm.start(), word_str):
                 continue

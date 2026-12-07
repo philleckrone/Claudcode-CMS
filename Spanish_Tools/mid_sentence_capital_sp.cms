@@ -19,7 +19,7 @@
 
 \optionName IgnoreBiblicalTerms
 \optionLocalizedName Ignorar Términos bíblicos con mayúscula
-\optionDescription Establezca en Sí para omitir una palabra o frase con mayúscula que sea una traducción en los Términos bíblicos del proyecto (TermRenderings.xml), como un nombre propio. Establezca en No para marcarlas también; en ese caso los prefijos/sufijos a ignorar se aplican solo a las Palabras a ignorar y a la lista de palabras.
+\optionDescription Establezca en Sí para omitir una palabra o frase con mayúscula que sea una traducción en los Términos bíblicos del proyecto (TermRenderings.xml), como un nombre propio. Una traducción de varias palabras solo cuenta donde aparecen todas sus palabras juntas (Rey solo se sigue marcando si la traducción es Rey David), y entonces no se marca ninguna de sus palabras. Establezca en No para marcarlas también; en ese caso los prefijos/sufijos a ignorar se aplican solo a las Palabras a ignorar y a la lista de palabras.
 \optionDefault Yes
 
 \optionName IgnoreWordlistCapitals
