@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Version 1.1
+# Version 1.2
 # Keep VERSION, the .cms \check title and its \description "[Versión x.y]"
 # in step with Find_caption.py, and bump all of them on every change.
 # Spanish-output variant of Find_caption.py -- same detection logic, but
@@ -20,6 +20,17 @@ try:
     import ptx_goto as _ptx_goto
 except Exception:
     _ptx_goto = None
+
+# Optional (ptx_goto.py in the cms folder): lets the reader sort the report's
+# tables by clicking a column title. Without it, or with an older copy, the
+# tables stay in the order written.
+def _sort_html(lang):
+    try:
+        import ptx_goto as _pg
+        return _pg.sort_hint(lang), _pg.sort_script(lang)
+    except Exception:
+        return u'', u''
+_sort_hint, _sort_js = _sort_html('es')
 _links_on = False
 
 def _goto(ref):
@@ -75,7 +86,7 @@ checking.setupCheck()
 # outputError) remain the reliable source of truth regardless of what
 # outputError does in this environment.
 FIG_MARKER_LEN = len(u'\\fig')
-VERSION = u'1.1'
+VERSION = u'1.2'
 
 # Protestant canonical order, 1-66 -- same list used elsewhere in this repo
 # (quotation_examiner.py / quotation_matcher.py / project_BT_reference_tool.py).
@@ -373,6 +384,8 @@ def _write_html_report_impl():
             .format(n_thumbs, len(ordered_rows)))
     else:
         parts.append(u'<p class="empty">No se encontraron imágenes de estas figuras en la carpeta figures del proyecto.</p>')
+    if _sort_hint:
+        parts.append(_sort_hint)
     parts.append(u'<table><tr><th>Referencia</th>')
     if n_thumbs:
         parts.append(u'<th class="pic">Imagen</th>')
@@ -403,7 +416,7 @@ def _write_html_report_impl():
             parts.append(cell)
         parts.append(u'</tr>')
 
-    parts.append(u'</table></body></html>')
+    parts.append(u'</table>' + _sort_js + u'</body></html>')
     html = u''.join(parts)
 
     # Distinct filename from the English variant's FigureCaptions.html so

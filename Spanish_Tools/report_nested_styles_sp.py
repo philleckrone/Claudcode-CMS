@@ -20,6 +20,17 @@ try:
     import ptx_goto as _ptx_goto
 except Exception:
     _ptx_goto = None
+
+# Optional (ptx_goto.py in the cms folder): lets the reader sort the report's
+# tables by clicking a column title. Without it, or with an older copy, the
+# tables stay in the order written.
+def _sort_html(lang):
+    try:
+        import ptx_goto as _pg
+        return _pg.sort_hint(lang), _pg.sort_script(lang)
+    except Exception:
+        return u'', u''
+_sort_hint, _sort_js = _sort_html('es')
 _links_on = False
 
 def _goto(ref):
@@ -552,6 +563,8 @@ def write_html_report(html_path, project_name):
     if not _issue_counts:
         lines.append(u'<p><i>No se encontraron problemas.</i></p>')
     else:
+        if _sort_hint:
+            lines.append(_sort_hint)
         lines.append(u'<table><tr><th>Marcador</th><th>Ocurrencias</th></tr>')
         for marker in sorted(_issue_counts.keys(), key=lambda k: (-_issue_counts[k], k)):
             lines.append(u'<tr><td>\\{0}</td><td>{1}</td></tr>'.format(
@@ -569,7 +582,7 @@ def write_html_report(html_path, project_name):
                 _ref_link(_he(occ['ref']), _goto(occ['ref'])), body))
         lines.append(u'</table>')
 
-    lines.append(u'</body></html>')
+    lines.append(_sort_js + u'</body></html>')
     html = u'\n'.join(lines)
     with open(_open_path(html_path), 'wb') as f:
         f.write(html.encode('utf-8'))

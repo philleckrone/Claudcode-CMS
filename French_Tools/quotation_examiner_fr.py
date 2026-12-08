@@ -148,6 +148,21 @@ MARGIN_MARKER_RE = re.compile(ur'\\m\b', re.UNICODE)
 # speech may legitimately span several \q# lines before its real closer.
 POETRY_MARKER_RE = re.compile(ur'\\(?:qac|qm\d*|qr|qc|qs|qa|qd|q\d*)\b', re.UNICODE)
 
+# Prose paragraphs and list items: where a project that uses continuers
+# repeats them for every quotation still open. A paragraph like this that
+# does not start with those continuers means the quotations were meant to be
+# closed before it; see _close_unfinished. Not "\m"/"\mi"/"\nb" (the same
+# paragraph going on) and not poetry lines.
+PROSE_PARAGRAPH_RE = re.compile(
+    ur'\\(pmo|pmc|pmr|pm|po|pr|pc|ph\d*|pi\d*|p|lim\d*|li\d*)\b', re.UNICODE)
+
+
+def _expects_continuer(name, singles):
+    # "pi" in ContinueAt also covers "\pi1", and "pi1" covers "\pi".
+    return (name in singles or
+            (name.endswith(u'1') and name[:-1] in singles) or
+            (name + u'1') in singles)
+
 
 def _skip_markers_and_space(text, pos):
     n = len(text)
@@ -357,8 +372,31 @@ def _read_configured_levels(directory):
             'level': idx, 'open': open_c, 'close': close_c,
             'continuer': continuer, 'continue_enabled': enabled,
             'dash_opener': dash_alt,
+            # The "|" alternatives one by one (bmuSomsi: level 1 opens with
+            # either curly double or curly single, and its continuer is
+            # "double|single"). Compare characters with these lists, never
+            # with the raw strings above, which are kept for display only.
+            'opens': _alternatives(open_c), 'closes': _alternatives(close_c),
+            'continuers': _alternatives(continuer),
         })
     return levels
+
+
+def _alternatives(s):
+    return [p for p in (s or u'').split(u'|') if p]
+
+
+def _continuers_for(cfg, opener):
+    """The continuers allowed for a quotation of this configured level that
+    was opened with `opener`. When the level lists as many continuers as
+    openers, they pair up by position (bmuSomsi: an opening curly double
+    continues with a curly double, an opening curly single with a curly
+    single); otherwise any listed continuer is accepted."""
+    conts = cfg['continuers']
+    opens = cfg['opens']
+    if opener in opens and len(conts) == len(opens) and len(conts) > 1:
+        return [conts[opens.index(opener)]]
+    return conts
 
 
 def _read_continue_at(directory):
@@ -395,6 +433,29 @@ def _read_continue_at(directory):
             if part:
                 markers.add(part)
     return frozenset(markers)
+
+
+def _continue_at_singles(directory):
+    """The ContinueAt entries that are a single marker ("p", "pi", "li"),
+    not a transition ("b/q1"): the paragraph markers where this project
+    expects every open quotation to show its continuer. Without a
+    ContinueAt setting, only "\\p". Used by _close_unfinished, together with
+    PROSE_PARAGRAPH_RE, so a list (PDT15: \\li1 lines inside a quotation,
+    with no continuers) never ends a quotation unless the project says so."""
+    text = None
+    if directory:
+        settings_path = os.path.join(directory, u'Settings.xml')
+        open_path = settings_path.encode('mbcs') if isinstance(settings_path, type(u'')) else settings_path
+        try:
+            with open(open_path, 'rb') as f:
+                el = ET.fromstring(f.read()).find(u'ContinueAt')
+            if el is not None and el.text:
+                text = _to_unicode(el.text)
+        except Exception:
+            text = None
+    if not text:
+        return frozenset([u'p'])
+    return frozenset(chunk for chunk in text.split() if u'/' not in chunk)
 
 
 # ---------------------------------------------------------------------------
@@ -444,7 +505,7 @@ _unclosed = []   # [{'book':, 'char':, 'level':, 'opened_ref':}, ...]
 # in the level-usage table, distinct from a real character pair.
 _DASH_NO_CLOSER = u'(pas de tiret fermant)'
 
-_state = {'stack': [], 'prev_book': None, 'dash_open': None}
+_state = {'stack': [], 'prev_book': None, 'dash_open': None, 'dropped': []}
 
 # Buckets that represent an actual anomaly worth surfacing directly (as
 # opposed to opener_reasonable/closer_reasonable/continuer_reasonable/
@@ -528,7 +589,42 @@ def _flush_unclosed(book_num):
             _unclosed.append({
                 'book': book_label, 'char': item['char'],
                 'level': item['level'], 'opened_ref': item['ref'],
+                'next_para_ref': None,
             })
+    _state['stack'] = []
+    _state['dropped'] = []
+
+
+def _continuers_expected():
+    """True when Settings.xml says this project repeats a continuer at each
+    new paragraph of a quotation (ContinueQuotes = Yes, with a continuer)."""
+    cfg = _configured_by_level.get(1)
+    return bool(cfg and cfg['continue_enabled'] and cfg['continuers'])
+
+
+def _close_unfinished(book_num, para_ref):
+    """A new prose paragraph starts without the continuers of the quotations
+    still open. In a project that uses continuers, those quotations should
+    have been closed before it: report each one as not closed before the
+    paragraph at `para_ref` and start the new paragraph with nothing open.
+    Without this, one missing closing mark (or an opening mark typed where
+    a closing one belongs) keeps a quotation open to the end of the book,
+    and every later continuer then fails to match and opens yet another
+    level (bmuSomsi: 1724 "unclosed" quotes, 100+ levels in GEN)."""
+    book_label = _book_label(book_num)
+    for item in _state['stack']:
+        _unclosed.append({
+            'book': book_label, 'char': item['char'],
+            'level': item['level'], 'opened_ref': item['ref'],
+            'next_para_ref': para_ref,
+        })
+    # Kept through this paragraph: when the next one of these paragraphs
+    # starts with their continuers, or a closing mark comes with nothing
+    # else open, the quotation simply went on (one paragraph lacked its
+    # continuer). It is picked up again then, so that one gap is reported
+    # once, here, and its real continuers and closing mark are not reported
+    # as well. Forgotten at the next such paragraph otherwise.
+    _state['dropped'] = _state['stack']
     _state['stack'] = []
 
 
@@ -641,6 +737,14 @@ def _effective_configured_for_level(level):
     return _configured_levels[(level - 1) % len(_configured_levels)]
 
 
+def _dash_closes(dash_open, c):
+    """True when Settings.xml lists the open dash as an opener of a level
+    whose closing marks include `c` (see _dash_open_levels)."""
+    level = dash_open.get('level')
+    cfg = _effective_configured_for_level(level) if level else None
+    return bool(cfg and c in cfg['closes'])
+
+
 def _match_continuer_run(text, start_pos, stack):
     """Tries to match consecutive continuer characters at start_pos against
     ALL of the stack's currently-open levels, OUTER to INNER (stack[0]
@@ -670,8 +774,8 @@ def _match_continuer_run(text, start_pos, stack):
         if not m:
             return []
         cand = m.group()
-        if cfg and cfg['continuer']:
-            ok = (cand == cfg['continuer'])
+        if cfg and cfg['continuers']:
+            ok = (cand in _continuers_for(cfg, entry['char']))
         else:
             ok = (_char_role(cand) == u'close')
         if not ok:
@@ -682,6 +786,7 @@ def _match_continuer_run(text, start_pos, stack):
 
 
 _continue_at_markers = _read_continue_at(_project_directory())
+_continue_at_single_markers = _continue_at_singles(_project_directory())
 _continue_at_chapter = u'c' in _continue_at_markers
 _continue_at_text_markers = _continue_at_markers - frozenset([u'c'])
 if _continue_at_text_markers:
@@ -737,6 +842,16 @@ def _checkChapter_impl(reference, text, lastChapter):
     # embedded citation), not a new paragraph/speaker turn the way "\p" is.
     non_terminating_starts = poetry_starts | margin_starts
 
+    # New prose paragraphs, where open quotations must show their continuers
+    # (see _close_unfinished); only in projects that use continuers.
+    if _continuers_expected():
+        prose_starts = set(
+            _skip_markers_and_space(text, m.end())
+            for m in PROSE_PARAGRAPH_RE.finditer(text)
+            if _expects_continuer(m.group(1), _continue_at_single_markers)) - non_terminating_starts
+    else:
+        prose_starts = set()
+
     def ref_at(offset):
         v = _verse_at(verse_positions, offset)
         return u'{0} {1}:{2}'.format(book_label, chapter_label, v)
@@ -772,6 +887,15 @@ def _checkChapter_impl(reference, text, lastChapter):
             # -- see non_terminating_starts above.
             if boundary_positions[bi] not in non_terminating_starts:
                 _finish_open_dash()
+            # A new prose paragraph that starts with no quotation mark at
+            # all while quotations are open: they were not closed.
+            if boundary_positions[bi] in prose_starts:
+                if _state['stack']:
+                    _close_unfinished(book_num, ref_at(boundary_positions[bi]))
+                else:
+                    # A second paragraph without the dropped quotations'
+                    # continuers: they are not going on after all.
+                    _state['dropped'] = []
             bi += 1
         if bi < nb and boundary_positions[bi] == i:
             bi += 1
@@ -848,6 +972,27 @@ def _checkChapter_impl(reference, text, lastChapter):
                                  ref_at(r_start), _snippet(text, r_start, r_end, r_char))
                     skip_until = run[-1][2]
                     continue
+                if i in prose_starts:
+                    # Not the continuers of what is open: those quotations
+                    # were not closed before this paragraph. This mark is
+                    # then judged with nothing open, as below.
+                    _close_unfinished(book_num, ref)
+            elif _state['dropped']:
+                # The continuers of quotations dropped at an earlier
+                # paragraph (see _close_unfinished): they go on from here.
+                run = _match_continuer_run(text, i, _state['dropped'])
+                if run:
+                    for r_char, r_start, r_end in run:
+                        _record(r_start, r_end, r_char, 'continuer_reasonable',
+                                 ref_at(r_start), _snippet(text, r_start, r_end, r_char))
+                    _state['stack'] = _state['dropped']
+                    _state['dropped'] = []
+                    skip_until = run[-1][2]
+                    continue
+                if i in prose_starts:
+                    _state['dropped'] = []
+            if _state['stack']:
+                pass
             elif _state['dash_open']:
                 # A dash-opened quote isn't on `_state['stack']`, but if
                 # Settings.xml declares that dash as a valid alternate
@@ -864,7 +1009,7 @@ def _checkChapter_impl(reference, text, lastChapter):
                 # (e.g. PDT15, where `dash_level` is always None).
                 dash_level = _state['dash_open'].get('level')
                 cfg = _effective_configured_for_level(dash_level) if dash_level else None
-                if cfg and cfg['continuer'] and c == cfg['continuer']:
+                if cfg and c in _continuers_for(cfg, _state['dash_open']['char']):
                     _record(i, end, c, 'continuer_reasonable', ref, snippet)
                     continue
                 if _char_role(c) == u'close':
@@ -929,6 +1074,23 @@ def _checkChapter_impl(reference, text, lastChapter):
                 lvl_dict = _level_usage.setdefault(lvl, {})
                 lvl_dict[pair] = lvl_dict.get(pair, 0) + 1
                 _record(i, end, c, 'closer_reasonable', ref, snippet)
+            elif _state['dash_open'] and _dash_closes(_state['dash_open'], c):
+                # Settings.xml pairs this dash with this closing mark
+                # (YUI/KOG_U: "curly|dash" opens and the closing curly
+                # quote closes), so it ends the dash-opened quotation.
+                opened = _state['dash_open']
+                lvl_dict = _level_usage.setdefault(1, {})
+                lvl_dict[(opened['char'], c)] = lvl_dict.get((opened['char'], c), 0) + 1
+                _state['dash_open'] = None
+                _record(i, end, c, 'closer_reasonable', ref, snippet)
+            elif _state['dropped']:
+                # Closes a quotation dropped at an earlier paragraph, which
+                # is already reported there (see _close_unfinished).
+                opened = _state['dropped'].pop()
+                pair = (opened['char'], c)
+                lvl_dict = _level_usage.setdefault(opened['level'], {})
+                lvl_dict[pair] = lvl_dict.get(pair, 0) + 1
+                _record(i, end, c, 'closer_reasonable', ref, snippet)
             else:
                 _record(i, end, c, 'closer_orphan', ref, snippet)
         elif role == u'midword':
@@ -940,6 +1102,11 @@ def _checkChapter_impl(reference, text, lastChapter):
     # after the last quote/dash character match in this chapter.
     while bi < nb:
         _finish_open_dash()
+        if boundary_positions[bi] in prose_starts:
+            if _state['stack']:
+                _close_unfinished(book_num, ref_at(boundary_positions[bi]))
+            else:
+                _state['dropped'] = []
         bi += 1
 
 
@@ -989,10 +1156,10 @@ def _level_openers_and_closers(pairs):
     for (o, cl), n in pairs.items():
         d = by_opener.setdefault(o, {})
         d[cl] = d.get(cl, 0) + n
-    ranked = sorted(by_opener.items(), key=lambda kv: -sum(kv[1].values()))
+    ranked = sorted(by_opener.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))
     openers, closers = [], []
     for o, close_counts in ranked:
-        dominant = max(close_counts.items(), key=lambda kv: kv[1])[0]
+        dominant = min(close_counts.items(), key=lambda kv: (-kv[1], kv[0]))[0]
         openers.append(o)
         closers.append(u'' if dominant == _DASH_NO_CLOSER else dominant)
     return openers, closers
@@ -1095,8 +1262,8 @@ def write_html_report(html_path, project_name):
             cfg = _configured_by_level.get(lvl)
             if cfg:
                 continuer_str = _he(cfg['continuer']) if cfg['continuer'] else u'(aucune configurée)'
-                cfg_pair = (cfg['open'], cfg['close'])
-                matches = bool(actual) and cfg_pair in actual
+                matches = any(o in cfg['opens'] and cl in cfg['closes']
+                              for (o, cl) in actual)
                 css = u'' if (not actual or matches) else u' class="warn"'
                 match_text = u'-' if not actual else (u'oui' if matches else u'non')
             else:
@@ -1113,17 +1280,39 @@ def write_html_report(html_path, project_name):
     # --- Section 3: unclosed / orphan quotes ----------------------------
     lines.append(u'<h2>3. Guillemets non fermés et fermants orphelins</h2>')
     if _unclosed:
-        shown = _unclosed[:_max_examples]
-        rows = u''.join(
-            u'<li>{0} &mdash; ouvert par {1} au niveau {2}, réf. {3}, jamais fermé avant la fin du livre</li>'.format(
-                _he(u['book']), _fmt_char(u['char']), u['level'], _ref_link(_he(u['opened_ref']), _goto(u['opened_ref'])))
-            for u in shown)
-        more = u'' if len(_unclosed) <= _max_examples else u'<p>+{0} autre(s) non affiché(s).</p>'.format(
-            len(_unclosed) - _max_examples)
-        lines.append(u'<b>{0}&nbsp;:</b><ul>{1}</ul>{2}'.format(
-            _found_html(u'{0} citation(s) non fermée(s) à la fin du livre'.format(len(_unclosed)), len(_unclosed)), rows, more))
+        lines.append(u'<p><i>Chaque ligne est une citation ouverte et non fermée. Cherchez près de '
+                      u'ce verset un guillemet fermant manquant, un guillemet ouvrant tapé à la '
+                      u'place d\'un guillemet fermant, ou un nouveau paragraphe qui poursuit la '
+                      u'citation sans commencer par le guillemet de continuation.</i></p>')
+        lines.append(u'<p><b>{0}</b></p>'.format(_found_html(
+            u'{0} citation(s) non fermée(s)'.format(len(_unclosed)), len(_unclosed))))
+        books = []
+        by_book = {}
+        for u in _unclosed:
+            if u['book'] not in by_book:
+                books.append(u['book'])
+                by_book[u['book']] = []
+            by_book[u['book']].append(u)
+        for book in books:
+            items = by_book[book]
+            shown = items[:_max_examples]
+            rows = []
+            for u in shown:
+                if u['next_para_ref']:
+                    where = u'pas de guillemet fermant, et le paragraphe suivant ({0}) ne commence pas par le guillemet de continuation'.format(
+                        _ref_link(_he(u['next_para_ref']), _goto(u['next_para_ref'])))
+                else:
+                    where = u'non fermée avant la fin du livre'
+                rows.append(u'<li>{0}&nbsp;: {1} ouverte ici (niveau {2}), {3}</li>'.format(
+                    _ref_link(_he(u['opened_ref']), _goto(u['opened_ref'])),
+                    _fmt_char(u['char']), u['level'], where))
+            more = u'' if len(items) <= len(shown) else u'<li>+{0} autre(s) non affiché(s).</li>'.format(
+                len(items) - len(shown))
+            lines.append(u'<details><summary>{0}</summary><ul>{1}{2}</ul></details>'.format(
+                _found_html(u'{0}&nbsp;: {1} non fermée(s)'.format(_he(book), len(items)), len(items)),
+                u''.join(rows), more))
     else:
-        lines.append(u'<p>Aucun trouvé.</p>')
+        lines.append(u'<p>Aucune citation non fermée.</p>')
     orphan_any = False
     for c in sorted(_stats.keys()):
         html = _examples_html((c, 'closer_orphan'), u'{0} employé comme fermant sans ouvrant correspondant'.format(_fmt_char(c)), True)
@@ -1189,6 +1378,6 @@ if _directory:
         for st in _stats.values())
     sys.stdout.write(_paratext_list_safe(
         u'# {0} guillemets ou tirets lus, dont {1} suspects ; '
-        u'{2} citations encore ouvertes en fin de livre\n'.format(_total_chars, _total_unusual, len(_unclosed))))
+        u'{2} citation(s) non fermée(s)\n'.format(_total_chars, _total_unusual, len(_unclosed))))
 else:
     sys.stdout.write(_paratext_list_safe(u'# Erreur : dossier du projet introuvable ; aucun rapport HTML.\n'))

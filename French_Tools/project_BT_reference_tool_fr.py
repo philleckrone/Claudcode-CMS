@@ -9,6 +9,17 @@ import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 
+# Optional (ptx_goto.py in the cms folder): lets the reader sort the report's
+# tables by clicking a column title. Without it, or with an older copy, the
+# tables stay in the order written.
+def _sort_html(lang):
+    try:
+        import ptx_goto as _pg
+        return _pg.sort_hint(lang), _pg.sort_script(lang)
+    except Exception:
+        return u'', u''
+_sort_hint, _sort_js = _sort_html('fr')
+
 # --- Option guards ---
 try:
     AddMissing
@@ -168,6 +179,8 @@ def write_html_report(html_path, project_name, rows, show_all, show_bt):
     lines.append(u'<h2>Comparaison des références des termes bibliques</h2>')
     lines.append(u'<p>Projet : <b>{}</b> &nbsp; {} terme(s) avec des différences</p>'.format(
         _he(project_name), len(rows)))
+    if _sort_hint:
+        lines.append(_sort_hint)
     lines.append(u'<table><tr><th>Terme</th><th>Projet</th>')
     if show_all:
         lines.append(u'<th>AllBiblicalTerms</th>')
@@ -187,7 +200,7 @@ def write_html_report(html_path, project_name, rows, show_all, show_bt):
             cell = u'{}'.format(bt_count) if bt_count is not None else unichr(0x2013)
             lines.append(u'<td{}>{}</td>'.format(css, cell))
         lines.append(u'</tr>')
-    lines.append(u'</table></body></html>')
+    lines.append(u'</table>' + _sort_js + u'</body></html>')
     html = u'\n'.join(lines)
     open_path = html_path.encode('mbcs') if isinstance(html_path, type(u'')) else html_path
     with open(open_path, 'wb') as f:

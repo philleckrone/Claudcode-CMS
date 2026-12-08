@@ -13,6 +13,17 @@ try:
     import ptx_goto as _ptx_goto
 except Exception:
     _ptx_goto = None
+
+# Optional (ptx_goto.py in the cms folder): lets the reader sort the report's
+# tables by clicking a column title. Without it, or with an older copy, the
+# tables stay in the order written.
+def _sort_html(lang):
+    try:
+        import ptx_goto as _pg
+        return _pg.sort_hint(lang), _pg.sort_script(lang)
+    except Exception:
+        return u'', u''
+_sort_hint, _sort_js = _sort_html('en')
 _links_on = False
 
 def _goto(ref):
@@ -976,6 +987,8 @@ def write_html_report(html_path, project_name):
             ordered = sorted(_report_rows, key=lambda r: r['seq'])
             sort_label = u'canonical scan order'
         lines.append(u'<p>Sorted by {0}.</p>'.format(sort_label))
+        if _sort_hint:
+            lines.append(_sort_hint)
 
         # A column that a Show only option filters on is always shown, so each row
         # shows why it is listed.
@@ -1013,7 +1026,7 @@ def write_html_report(html_path, project_name):
             lines.append(u'<tr>' + u''.join(cells) + u'</tr>')
         lines.append(u'</table>')
 
-    lines.append(u'</body></html>')
+    lines.append(_sort_js + u'</body></html>')
     html = u'\n'.join(lines)
     with open(_open_path(html_path), 'wb') as f:
         f.write(html.encode('utf-8'))

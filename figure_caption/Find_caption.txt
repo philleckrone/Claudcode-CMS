@@ -1,6 +1,6 @@
 FIGURE CAPTIONS
 ===============
-Version 1.1
+Version 1.2
 
 PURPOSE
 Scans selected books for \fig figure markers to help review figure captions and
@@ -19,6 +19,8 @@ Results appear in two places:
     actual caption/copyright text and illustration file name, is written
     to the project folder and opened automatically in your browser after
     the check runs.
+  - Click a column title in the report to sort the table by that column;
+    click it again to reverse the order.
   - Picture thumbnails: when the project's figures folder holds a picture
     for a figure (the same file name, or a .jpg/.png copy of a .tif), the
     report has a "Show picture thumbnails" checkbox at the top. Tick it to

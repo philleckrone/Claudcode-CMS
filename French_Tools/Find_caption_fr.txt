@@ -1,6 +1,6 @@
 ﻿LÉGENDES DES ILLUSTRATIONS
 ==========================
-Version 1.1
+Version 1.2
 
 OBJET
 Parcourt les livres choisis à la recherche des marqueurs d’illustration \fig,
@@ -20,6 +20,8 @@ Les résultats apparaissent à deux endroits :
     la référence, le texte de la légende et du copyright et le nom du fichier
     d’image, est écrit dans le dossier du projet et s’ouvre automatiquement
     dans votre navigateur après la vérification.
+  - Cliquez sur le titre d’une colonne du rapport pour trier le tableau
+    selon cette colonne ; cliquez de nouveau pour inverser l’ordre.
   - Vignettes des images : quand le dossier figures du projet contient une
     image pour une illustration (même nom de fichier, ou copie .jpg/.png
     d’un .tif), le rapport a en haut une case « Afficher les vignettes des
