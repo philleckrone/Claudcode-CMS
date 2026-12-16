@@ -10,6 +10,25 @@ import xml.etree.ElementTree as ET
 # Optional (ptx_goto.py in the cms folder): lets the reader sort the report's
 # tables by clicking a column title. Without it, or with an older copy, the
 # tables stay in the order written.
+def _shared_report_path(directory, name):
+    # Reports go to <project>\shared\Reports, which Send/Receive shares with
+    # the team. An old copy left in the project folder is removed.
+    def _p(path):
+        return path.encode('mbcs') if isinstance(path, type(u'')) else path
+    reports = os.path.join(directory, u'shared', u'Reports')
+    try:
+        if not os.path.isdir(_p(reports)):
+            os.makedirs(_p(reports))
+    except Exception:
+        return os.path.join(directory, name)
+    old = os.path.join(directory, name)
+    try:
+        if os.path.isfile(_p(old)):
+            os.remove(_p(old))
+    except Exception:
+        pass
+    return os.path.join(reports, name)
+
 def _sort_html(lang):
     try:
         import ptx_goto as _pg
@@ -268,7 +287,7 @@ if _ok:
             if not differs:
                 continue
             html_rows.append((tid, proj_count, all_count, bt_count))
-        html_path = os.path.join(os.path.dirname(project_xml_path), u'BTReferenceReport.html')
+        html_path = _shared_report_path(os.path.dirname(project_xml_path), u'BTReferenceReport.html')
         if html_rows:
             write_html_report(html_path, Project, html_rows, show_all, show_bt)
             os.startfile(html_path)

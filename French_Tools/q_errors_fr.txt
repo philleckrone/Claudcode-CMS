@@ -18,7 +18,7 @@ PROBLÈMES DÉTECTÉS
 
 RAPPORT HTML
   En plus de la liste des résultats, la vérification écrit un rapport HTML
-  (RapportErreursQ.html) dans le dossier du projet et l'ouvre automatiquement.
+  (RapportErreursQ.html) dans le dossier shared\Reports du projet et l'ouvre automatiquement.
   Les résultats sont regroupés par type d'erreur, et chaque entrée montre la
   ligne poétique complète avec le problème précis surligné en rouge -- et un
   point final isolé est un peu plus grand, car on le remarque mal sinon.

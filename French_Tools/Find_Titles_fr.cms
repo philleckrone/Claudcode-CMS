@@ -1,7 +1,7 @@
 ﻿\check Rapport des titres
 \submenu Outils_Français
 \script Find_Titles_fr.py
-\description Parcourt les livres choisis et liste le texte du titre principal \mt/\mt1/\mt2/\mt3 trouvé dans chaque livre, à la fois dans la liste des résultats (une ligne par livre) et dans un rapport RapportTitres.html joint (ouvert automatiquement), où chaque segment \mt est mis en forme selon usfm.sty/custom.sty. Un livre sans aucun marqueur \mt est indiqué comme absent. En option, trie le rapport par ordre alphabétique du titre \mt, ou plutôt du texte \h (qui l’emporte sur le tri par titre), et ajoute une colonne avec le texte \h (en-tête courant) de chaque livre. Si un fichier FindTitlesDebug.log apparaît dans le dossier du projet, quelque chose d’inattendu s’est produit -- merci de le transmettre.
+\description Parcourt les livres choisis et liste le texte du titre principal \mt/\mt1/\mt2/\mt3 trouvé dans chaque livre, à la fois dans la liste des résultats (une ligne par livre) et dans un rapport RapportTitres.html joint (enregistré dans le dossier shared\Reports du projet et ouvert automatiquement), où chaque segment \mt est mis en forme selon usfm.sty/custom.sty. Tous les livres choisis sont listés, y compris les pages liminaires et annexes comme GLO ou TDX ; un livre sans aucun marqueur \mt est indiqué « Pas de titre ». En option, trie le rapport par ordre alphabétique du titre \mt, ou plutôt du texte \h (qui l’emporte sur le tri par titre), et ajoute une colonne avec le texte \h (en-tête courant) de chaque livre. Si un fichier FindTitlesDebug.log apparaît dans le dossier du projet, quelque chose d’inattendu s’est produit -- merci de le transmettre.
 \books
 \noText
 \toList

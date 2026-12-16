@@ -1,0 +1,38 @@
+﻿\check Informe de comillas (México)
+\submenu Herramientas_Español
+\script mexico_quotation_examiner_sp.py
+\description Versión con la regla de México del Informe de comillas. Con esta regla el texto de las líneas de poesía (marcadores q, q1, q2..., qm) cuenta como una cita de nivel 1, así que una cita que empieza en una línea de poesía sin otra cita abierta usa las comillas de nivel 2. Cada una de esas citas se juzga por su primera comilla, las dos formas se cuentan en el informe (sección 2b), y las que siguen la forma menos usada también se informan en la lista de resultados de Paratext. Escanea los libros seleccionados en busca de caracteres de comillas y de guión, y escribe un informe HTML que resume dónde se usa cada uno como apertura, cierre, continuador o en una ubicación inusual, además de un desglose de los niveles de anidamiento de comillas y cómo el uso real se compara con la configuración de comillas (Quotation) del proyecto. Un guión al inicio de un párrafo se trata como una posible comilla de nivel 1 (guión de diálogo); dado que los guiones por convención no tienen un cierre correspondiente, uno se considera terminado al final de su párrafo a menos que se encuentre primero un guión de cierre explícito, lo cual se indica por separado. Los continuadores solo se consideran al inicio de un marcador verdadero de párrafo/poesía, no en un encabezado de sección ni similar. << y >> también se reconocen como comillas. Los continuadores sospechosos, los cierres huérfanos, las posibles apóstrofes en medio de palabra y otras ubicaciones inusuales también se informan directamente en la lista de resultados de Paratext, no solo en el informe HTML.
+\books
+\noText
+\toList
+\utf8
+
+\optionName QuoteCharacters
+\optionLocalizedName Caracteres de comillas a escanear
+\optionDescription Caracteres tratados como comillas, cada uno escaneado individualmente. Separe cada carácter con un solo espacio para distinguir los caracteres individuales fácilmente.
+\optionDefault " ' « » ‹ › ‘ ’ ‚ ‛ “ ” „ ‟ < > << >>
+
+\optionName DashCharacters
+\optionLocalizedName Caracteres de guión a escanear
+\optionDescription Caracteres tratados como posibles marcas de guión de diálogo/continuador. El valor predeterminado es la raya, la barra horizontal y el guión en (en dash). Separe cada carácter con un solo espacio para distinguir los caracteres individuales fácilmente.
+\optionDefault — ― –
+
+\optionName MaxExamples
+\optionLocalizedName Máximo de ejemplos por sección del informe
+\optionDescription Limita cuántas referencias de ejemplo se muestran en cada sección del informe, para mantener el HTML legible. Los totales no se ven afectados.
+\optionDefault 25
+
+\optionName MxLevel1Openers
+\optionLocalizedName Reglas del equipo: comillas de apertura de nivel 1
+\optionDescription Déjelo vacío para usar Settings.xml. Si no, las comillas que abren una cita de nivel 1, separadas por un espacio, guiones incluidos (un discurso con guion no tiene cierre y termina con su párrafo, a menos que el párrafo siguiente empiece con el continuador). Náhuatl de Orizaba (nlv): “ ― —
+\optionDefault
+
+\optionName MxMarksAfterDashOrPoetry
+\optionLocalizedName Reglas del equipo: comillas de nivel 2 dentro de un guion o de poesía
+\optionDescription Déjelo vacío para usar Settings.xml. Si no, la comilla de apertura y la de cierre, separadas por un espacio, de una cita directamente dentro de un discurso con guion o de una línea de poesía. Dentro de una cita de nivel 1 con comillas sigue valiendo el nivel 2 de Settings.xml. nlv: “ ”
+\optionDefault
+
+\optionName MxContinuer
+\optionLocalizedName Reglas del equipo: continuador
+\optionDescription Déjelo vacío para usar Settings.xml. Si no, la única comilla que empieza un párrafo que continúa las citas abiertas, sean cuantas sean. nlv: ’
+\optionDefault

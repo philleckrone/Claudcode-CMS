@@ -1,7 +1,7 @@
 ﻿\check Rapport des erreurs de poésie
 \submenu Outils_Français
 \script q_error_fr.py
-\description Trouve les lignes de poésie (\q, \q1, \q2) qui ont un problème de structure : ponctuation finale suivie de texte ; deux marqueurs de verset sur une ligne ; texte avant un marqueur de verset ; ou (en option) ponctuation non finale suivie d’un seul mot avant la ligne poétique suivante. Les notes de bas de page (\f), les renvois (\x) et le contenu de \qs sont ignorés. Les options permettent d’activer ou de désactiver chaque sous-vérification et de régler les caractères de ponctuation et les seuils. Écrit aussi un rapport HTML (RapportErreursQ.html, ouvert automatiquement) qui regroupe chaque problème par type d’erreur, avec la ligne \q complète pour le contexte et le problème précis surligné en rouge.
+\description Trouve les lignes de poésie (\q, \q1, \q2) qui ont un problème de structure : ponctuation finale suivie de texte ; deux marqueurs de verset sur une ligne ; texte avant un marqueur de verset ; ou (en option) ponctuation non finale suivie d’un seul mot avant la ligne poétique suivante. Les notes de bas de page (\f), les renvois (\x) et le contenu de \qs sont ignorés. Les options permettent d’activer ou de désactiver chaque sous-vérification et de régler les caractères de ponctuation et les seuils. Écrit aussi un rapport HTML (RapportErreursQ.html, enregistré dans le dossier shared\Reports du projet et ouvert automatiquement) qui regroupe chaque problème par type d’erreur, avec la ligne \q complète pour le contexte et le problème précis surligné en rouge.
 \books
 \noText
 \toList

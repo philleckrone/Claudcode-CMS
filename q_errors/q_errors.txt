@@ -15,7 +15,7 @@ PROBLEMS DETECTED
 
 HTML REPORT
   In addition to the results list, running the check writes an HTML report
-  (QErrorsReport.html) to the project folder and opens it automatically.
+  (QErrorsReport.html) to the project's shared\Reports folder and opens it automatically.
   Findings are grouped by error type, and each entry shows the full poetry
   line with the specific problem highlighted in red -- including a slightly
   larger font for a bare final period, which is easy to miss otherwise.

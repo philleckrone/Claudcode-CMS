@@ -15,6 +15,25 @@ except Exception:
     _ptx_goto = None
 _links_on = False
 
+def _shared_report_path(directory, name):
+    # Reports go to <project>\shared\Reports, which Send/Receive shares with
+    # the team. An old copy left in the project folder is removed.
+    def _p(path):
+        return path.encode('mbcs') if isinstance(path, type(u'')) else path
+    reports = os.path.join(directory, u'shared', u'Reports')
+    try:
+        if not os.path.isdir(_p(reports)):
+            os.makedirs(_p(reports))
+    except Exception:
+        return os.path.join(directory, name)
+    old = os.path.join(directory, name)
+    try:
+        if os.path.isfile(_p(old)):
+            os.remove(_p(old))
+    except Exception:
+        pass
+    return os.path.join(reports, name)
+
 def _goto(ref):
     return _ptx_goto.target(ref) if _links_on else None
 
@@ -955,7 +974,7 @@ def checkChapter(reference, text, lastChapter):
 checking.checkAllChapters(checkChapter)
 
 if _directory:
-    _html_path = os.path.join(_directory, u'RapportMajusculeDebutVerset.html')
+    _html_path = _shared_report_path(_directory, u'RapportMajusculeDebutVerset.html')
     try:
         write_html_report(_html_path, Project, _report_rows)
         os.startfile(_open_path(_html_path))

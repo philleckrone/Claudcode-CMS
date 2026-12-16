@@ -14,6 +14,25 @@ except Exception:
     _ptx_goto = None
 _links_on = False
 
+def _shared_report_path(directory, name):
+    # Reports go to <project>\shared\Reports, which Send/Receive shares with
+    # the team. An old copy left in the project folder is removed.
+    def _p(path):
+        return path.encode('mbcs') if isinstance(path, type(u'')) else path
+    reports = os.path.join(directory, u'shared', u'Reports')
+    try:
+        if not os.path.isdir(_p(reports)):
+            os.makedirs(_p(reports))
+    except Exception:
+        return os.path.join(directory, name)
+    old = os.path.join(directory, name)
+    try:
+        if os.path.isfile(_p(old)):
+            os.remove(_p(old))
+    except Exception:
+        pass
+    return os.path.join(reports, name)
+
 def _goto(ref):
     return _ptx_goto.target(ref) if _links_on else None
 
@@ -140,22 +159,18 @@ except NameError:
 Project = _to_unicode(Project)
 
 # ---------------------------------------------------------------------------
-# Book names (protestant canonical order, 1-66) -- same list used elsewhere
+# Book names (Paratext's book order, 1-123) -- same list used elsewhere
 # in this repo (quotation_examiner.py / project_BT_reference_tool.py).
 # ---------------------------------------------------------------------------
 
-BOOK_NAMES = [
-    None,
-    u'GEN', u'EXO', u'LEV', u'NUM', u'DEU', u'JOS', u'JDG', u'RUT',
-    u'1SA', u'2SA', u'1KI', u'2KI', u'1CH', u'2CH', u'EZR', u'NEH',
-    u'EST', u'JOB', u'PSA', u'PRO', u'ECC', u'SNG', u'ISA', u'JER',
-    u'LAM', u'EZK', u'DAN', u'HOS', u'JOL', u'AMO', u'OBA', u'JON',
-    u'MIC', u'NAM', u'HAB', u'ZEP', u'HAG', u'ZEC', u'MAL', u'MAT',
-    u'MRK', u'LUK', u'JHN', u'ACT', u'ROM', u'1CO', u'2CO', u'GAL',
-    u'EPH', u'PHP', u'COL', u'1TH', u'2TH', u'1TI', u'2TI', u'TIT',
-    u'PHM', u'HEB', u'JAS', u'1PE', u'2PE', u'1JN', u'2JN', u'3JN',
-    u'JUD', u'REV',
-]
+BOOK_NAMES = [None] + (
+    u'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO '
+    u'ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT '
+    u'MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE '
+    u'2PE 1JN 2JN 3JN JUD REV TOB JDT ESG WIS SIR BAR LJE S3Y SUS BEL 1MA 2MA 3MA 4MA '
+    u'1ES 2ES MAN PS2 ODA PSS JSA JDB TBS SST DNT BLT XXA XXB XXC XXD XXE XXF XXG FRT '
+    u'BAK OTH 3ES EZA 5EZ 6EZ INT CNC GLO TDX NDX DAG PS3 2BA LBA JUB ENO 1MQ 2MQ 3MQ '
+    u'REP 4BA LAO').split()
 
 
 def _book_label(book_num):
@@ -404,6 +419,9 @@ _NO_SPACE_BEFORE_RE = (
 # character styles ending together, e.g. "\+nd word\+nd*\add*"), which
 # conventionally hug each other with no space in between.
 _NEXT_CLOSE_MARKER_RE = re.compile(ur'\\\+?[a-zA-Z][a-zA-Z0-9]*\*', re.UNICODE)
+# An OPENING marker (not "\nd*") starting right here; group-free, so its
+# end is where the marker's own space and content begin.
+_NEXT_OPEN_MARKER_RE = re.compile(ur'\\\+?[a-zA-Z][a-zA-Z0-9]*(?![a-zA-Z0-9*])', re.UNICODE)
 
 # Footnote (\f ... \f*) and cross-reference (\x ... \x*) spans -- used only
 # to tell whether a NoCloseInNoteMarkers occurrence (e.g. \xt) is nested
@@ -516,6 +534,15 @@ def _marker_content_starts_with_closing_punct(text, content_start):
     return k < n and _is_closing_punct(text[k])
 
 
+def _next_open_marker_starts_with_closing_punct(text, pos):
+    """True if an opening marker starts at pos and its content begins with
+    closing punctuation ("\\+add*\\ft , ..."): check D's mirror of check A's
+    exemption -- no space is wanted before that punctuation."""
+    m = _NEXT_OPEN_MARKER_RE.match(text, pos)
+    return (m is not None and m.end() < len(text) and _is_space(text[m.end()])
+            and _marker_content_starts_with_closing_punct(text, m.end()))
+
+
 def _open_marker_regex(marker, all_marker_names):
     # Disambiguate against the real marker vocabulary: only exclude a match
     # here if some OTHER known marker actually starts with these letters --
@@ -576,6 +603,8 @@ def _check_pair(text, open_start, open_end, close_start, close_end,
         ANOTHER closing marker directly after (e.g. "\\+nd*\\add*", nested
         styles ending together) -- that's normal too, and any real anomaly
         belongs to that outer marker's own check.
+        So is an opening marker whose content is itself closing punctuation
+        ("\\+add*\\ft , ..."), mirroring check A's exemption.
     E - unwanted space before punctuation after the closing marker (e.g.
         "\\nd* ," -- the space is the mistake; punctuation should hug the
         closing marker directly). Applies the SAME either way regardless of
@@ -624,13 +653,17 @@ def _check_pair(text, open_start, open_end, close_start, close_end,
                 anomalies.append(u'F')
         elif after_close == u'\\' and (
                 (_NO_SPACE_BEFORE_RE is not None and _NO_SPACE_BEFORE_RE.match(text, close_end)) or
-                _NEXT_CLOSE_MARKER_RE.match(text, close_end)):
+                _NEXT_CLOSE_MARKER_RE.match(text, close_end) or
+                _next_open_marker_starts_with_closing_punct(text, close_end)):
             pass  # normal: directly followed by a footnote/xref caller,
                    # which itself requires NO preceding space (see
                    # NoSpaceBeforeMarkers) -- e.g. "\tl*\f + \fr..." -- OR by
                    # another closing marker, i.e. nested styles ending
                    # together (e.g. "\+nd*\add*") -- any real anomaly there
                    # belongs to that outer marker's own check, not this one
+                   # -- OR by an opening marker whose content is itself
+                   # trailing punctuation (e.g. "\+add*\ft , ..."): the
+                   # punctuation must hug the word, as in check A's exemption
         elif not _is_space(after_close) and not _is_punct(after_close):
             if not invert_close_spacing:
                 anomalies.append(u'D')
@@ -1002,7 +1035,7 @@ def write_html_report(html_path, project_name):
 checking.checkAllChapters(checkChapter)
 
 if _directory:
-    _html_path = os.path.join(_directory, u'RapportEspacesMarqueurs.html')
+    _html_path = _shared_report_path(_directory, u'RapportEspacesMarqueurs.html')
     write_html_report(_html_path, Project)
     os.startfile(_html_path)
     sys.stdout.write(u'# Rapport HTML : {0}\n'.format(_html_path))

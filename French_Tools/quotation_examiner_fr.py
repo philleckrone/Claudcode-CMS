@@ -15,6 +15,25 @@ except Exception:
     _ptx_goto = None
 _links_on = False
 
+def _shared_report_path(directory, name):
+    # Reports go to <project>\shared\Reports, which Send/Receive shares with
+    # the team. An old copy left in the project folder is removed.
+    def _p(path):
+        return path.encode('mbcs') if isinstance(path, type(u'')) else path
+    reports = os.path.join(directory, u'shared', u'Reports')
+    try:
+        if not os.path.isdir(_p(reports)):
+            os.makedirs(_p(reports))
+    except Exception:
+        return os.path.join(directory, name)
+    old = os.path.join(directory, name)
+    try:
+        if os.path.isfile(_p(old)):
+            os.remove(_p(old))
+    except Exception:
+        pass
+    return os.path.join(reports, name)
+
 def _goto(ref):
     return _ptx_goto.target(ref) if _links_on else None
 
@@ -80,22 +99,18 @@ except NameError:
 Project = _to_unicode(Project)
 
 # ---------------------------------------------------------------------------
-# Book names (protestant canonical order, 1-66) -- same list used elsewhere
+# Book names (Paratext's book order, 1-123) -- same list used elsewhere
 # in this repo (project_BT_reference_tool.py / convert_codes.py).
 # ---------------------------------------------------------------------------
 
-BOOK_NAMES = [
-    None,
-    u'GEN', u'EXO', u'LEV', u'NUM', u'DEU', u'JOS', u'JDG', u'RUT',
-    u'1SA', u'2SA', u'1KI', u'2KI', u'1CH', u'2CH', u'EZR', u'NEH',
-    u'EST', u'JOB', u'PSA', u'PRO', u'ECC', u'SNG', u'ISA', u'JER',
-    u'LAM', u'EZK', u'DAN', u'HOS', u'JOL', u'AMO', u'OBA', u'JON',
-    u'MIC', u'NAM', u'HAB', u'ZEP', u'HAG', u'ZEC', u'MAL', u'MAT',
-    u'MRK', u'LUK', u'JHN', u'ACT', u'ROM', u'1CO', u'2CO', u'GAL',
-    u'EPH', u'PHP', u'COL', u'1TH', u'2TH', u'1TI', u'2TI', u'TIT',
-    u'PHM', u'HEB', u'JAS', u'1PE', u'2PE', u'1JN', u'2JN', u'3JN',
-    u'JUD', u'REV',
-]
+BOOK_NAMES = [None] + (
+    u'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO '
+    u'ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT '
+    u'MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE '
+    u'2PE 1JN 2JN 3JN JUD REV TOB JDT ESG WIS SIR BAR LJE S3Y SUS BEL 1MA 2MA 3MA 4MA '
+    u'1ES 2ES MAN PS2 ODA PSS JSA JDB TBS SST DNT BLT XXA XXB XXC XXD XXE XXF XXG FRT '
+    u'BAK OTH 3ES EZA 5EZ 6EZ INT CNC GLO TDX NDX DAG PS3 2BA LBA JUB ENO 1MQ 2MQ 3MQ '
+    u'REP 4BA LAO').split()
 
 
 def _book_label(book_num):
@@ -116,8 +131,15 @@ def _he(s):
 INLINE_RE = re.compile(ur'\\f\s.*?\\f\*|\\x\s.*?\\x\*|\\fig\s.*?\\fig\*', re.UNICODE | re.DOTALL)
 
 
+# The attributes of a character marker (USFM 3), from "|" to the closing
+# marker: \w gente|strong="G02532"\w* -- their straight quotes are not
+# quotation marks (PDT15 MAT 22:33 was reported as two unclosed quotes).
+ATTRIBUTE_RE = re.compile(ur'\|[^\\|\r\n]*(?=\\\+?[a-zA-Z][a-zA-Z0-9]*\*)', re.UNICODE)
+
+
 def _blank_inline(text):
-    return INLINE_RE.sub(lambda m: u' ' * len(m.group(0)), text)
+    text = INLINE_RE.sub(lambda m: u' ' * len(m.group(0)), text)
+    return ATTRIBUTE_RE.sub(lambda m: u' ' * len(m.group(0)), text)
 
 
 CHAPTER_RE = re.compile(ur'\\c\s+(\d+)', re.UNICODE)
@@ -147,6 +169,13 @@ MARGIN_MARKER_RE = re.compile(ur'\\m\b', re.UNICODE)
 # sub-line breaks from implicitly ending a still-open dash-quotation, whose
 # speech may legitimately span several \q# lines before its real closer.
 POETRY_MARKER_RE = re.compile(ur'\\(?:qac|qm\d*|qr|qc|qs|qa|qd|q\d*)\b', re.UNICODE)
+
+# Headings and labels between paragraphs. A
+# quotation goes on across them (PDT15 MAT 19:28 - 20:1: a speech goes on
+# after "\c 20" and "\s1 ..." with the continuer at 20:1), so they neither
+# end a dash quotation nor need a continuer.
+HEADING_MARKER_RE = re.compile(
+    ur'\\(?:ms\d*|mr|mte\d*|mt\d*|s\d*|sr|r|d|sp|cl|cd)\b', re.UNICODE)
 
 # Prose paragraphs and list items: where a project that uses continuers
 # repeats them for every quotation still open. A paragraph like this that
@@ -196,6 +225,15 @@ def _is_word_char(c):
         return False
     cat = unicodedata.category(c)
     return cat[0] == u'L' or cat in (u'Mn', u'Mc', u'Me')
+
+
+def _is_digit(c):
+    # A number beside a quotation mark: an opening quote followed by "100"
+    # opens (PDT15 LUK 16:6, "100 barriles ... de aceite" in curly quotes, was
+    # not opened, so its closing quote closed the quotation of 16:1 instead).
+    # A letter on the other side wins: the number before a mark is often a
+    # verse number ("\v 4 " then a quote), and "<t> 30" is a tab placeholder.
+    return c is not None and unicodedata.category(c) == u'Nd'
 
 
 _ANGLE_OPEN = u'<<'
@@ -458,6 +496,35 @@ def _continue_at_singles(directory):
     return frozenset(chunk for chunk in text.split() if u'/' not in chunk)
 
 
+def _continue_at_transitions(directory):
+    """The ContinueAt entries that are a transition, "before/after" (PDT15:
+    "b/q1", "p/q1", "s/q1", "c/q1", "b/li"): a paragraph of the second kind
+    right after one of the first kind is a place where every open quotation
+    shows its continuer, even a poetry line. Returns a list of (before,
+    after) pairs; empty without ContinueAt."""
+    pairs = []
+    for chunk in _read_continue_at_text(directory).split():
+        parts = chunk.split(u'/')
+        if len(parts) == 2 and parts[0] and parts[1]:
+            pairs.append((parts[0], parts[1]))
+    return pairs
+
+
+def _read_continue_at_text(directory):
+    if not directory:
+        return u''
+    settings_path = os.path.join(directory, u'Settings.xml')
+    open_path = settings_path.encode('mbcs') if isinstance(settings_path, type(u'')) else settings_path
+    try:
+        with open(open_path, 'rb') as f:
+            el = ET.fromstring(f.read()).find(u'ContinueAt')
+        if el is not None and el.text:
+            return _to_unicode(el.text)
+    except Exception:
+        pass
+    return u''
+
+
 # ---------------------------------------------------------------------------
 # Character sets and combined scan regex
 # ---------------------------------------------------------------------------
@@ -581,11 +648,58 @@ def _finish_open_dash():
         _state['dash_open'] = None
 
 
+def _count_dash_end(entry):
+    """A dash quotation on the stack ended at the end of its paragraph (no
+    closing mark, as Settings.xml has none for that dash)."""
+    lvl_dict = _level_usage.setdefault(entry['level'], {})
+    pair = (entry['char'], _DASH_NO_CLOSER)
+    lvl_dict[pair] = lvl_dict.get(pair, 0) + 1
+
+
+def _end_dash_quotes(book_num, para_ref):
+    """A paragraph ended and the next one does not start with the
+    continuers of what is open. A quotation opened with a dash that
+    Settings.xml lists as an alternate opener (PDT15: level 1 is "<<|--",
+    closing ">>", so the dash has no closing mark) ends at the end of its
+    paragraph: it is taken off the stack without a report. Quotations opened
+    inside it and still open were not closed in that paragraph: reported."""
+    stack = _state['stack']
+    k = None
+    for idx, entry in enumerate(stack):
+        if entry.get('dash'):
+            k = idx
+            break
+    if k is None:
+        return
+    if len(stack) > k + 1 and not _continuers_expected():
+        # Without continuers (ContinueQuotes = No) nothing shows that a
+        # quotation goes on in the next paragraph. One still open inside the
+        # dash speech means it does (tca2018 LEV 19:2: a dash speech quoting
+        # a curly quotation over several paragraphs).
+        return
+    book_label = _book_label(book_num)
+    for entry in stack[k + 1:]:
+        if entry.get('dash'):
+            _count_dash_end(entry)
+        else:
+            _unclosed.append({
+                'book': book_label, 'char': entry['char'],
+                'level': entry['level'], 'opened_ref': entry['ref'],
+                'next_para_ref': para_ref,
+            })
+    _count_dash_end(stack[k])
+    _state['stack'] = stack[:k]
+
+
 def _flush_unclosed(book_num):
     _finish_open_dash()
     if _state['stack']:
         book_label = _book_label(book_num)
         for item in _state['stack']:
+            if item.get('dash'):
+                # A dash quotation needs no closing mark.
+                _count_dash_end(item)
+                continue
             _unclosed.append({
                 'book': book_label, 'char': item['char'],
                 'level': item['level'], 'opened_ref': item['ref'],
@@ -720,6 +834,14 @@ _configured_by_level = dict((cfg['level'], cfg) for cfg in _configured_levels)
 _dash_open_levels = dict(
     (cfg['dash_opener'], cfg['level']) for cfg in _configured_levels if cfg.get('dash_opener'))
 
+# With such a dash, a dialogue dash is a real quotation of that level: it
+# goes on the quotation stack, so the quotations opened inside it are levels
+# 2, 3... (PDT15 GEN 3:3: a curly double quote inside a dash speech is level
+# 2, not level 1), a continuer at the next paragraph keeps it open, and it
+# ends at the end of its paragraph otherwise (_end_dash_quotes). Projects
+# without one keep the dash outside the stack (_state['dash_open']).
+_DASH_ON_STACK = bool(_dash_open_levels)
+
 
 def _effective_configured_for_level(level):
     """Configured-level info to use for `level`, cycling back through the
@@ -737,12 +859,23 @@ def _effective_configured_for_level(level):
     return _configured_levels[(level - 1) % len(_configured_levels)]
 
 
+def _dash_closers(cfg, dash):
+    """The closing marks of a quotation opened with `dash`. When the level
+    lists as many closers as openers they pair up by position (qie_U:
+    "<<|-- >>|--" closes the dash with a dash); otherwise the level's
+    closers (PDT15 ">>", YUI right curly double) are accepted."""
+    opens, closes = cfg['opens'], cfg['closes']
+    if dash in opens and len(closes) == len(opens) and len(closes) > 1:
+        return [closes[opens.index(dash)]]
+    return closes
+
+
 def _dash_closes(dash_open, c):
     """True when Settings.xml lists the open dash as an opener of a level
     whose closing marks include `c` (see _dash_open_levels)."""
     level = dash_open.get('level')
     cfg = _effective_configured_for_level(level) if level else None
-    return bool(cfg and c in cfg['closes'])
+    return bool(cfg and c in _dash_closers(cfg, dash_open['char']))
 
 
 def _match_continuer_run(text, start_pos, stack):
@@ -787,6 +920,51 @@ def _match_continuer_run(text, start_pos, stack):
 
 _continue_at_markers = _read_continue_at(_project_directory())
 _continue_at_single_markers = _continue_at_singles(_project_directory())
+_continue_at_pairs = _continue_at_transitions(_project_directory())
+
+
+def _paragraph_marks(text, cm):
+    """The paragraph, heading and chapter markers of a chapter in order:
+    (start, name, end, is_heading)."""
+    marks = []
+    for m in PARAGRAPH_MARKER_RE.finditer(text):
+        marks.append((m.start(), text[m.start() + 1:m.end()], m.end(), False))
+    for m in HEADING_MARKER_RE.finditer(text):
+        marks.append((m.start(), text[m.start() + 1:m.end()], m.end(), True))
+    if cm:
+        marks.append((cm.start(), u'c', cm.end(), True))
+    marks.sort()
+    return marks
+
+
+def _transition_starts(text, cm):
+    """Positions of the paragraphs that ContinueAt names as the second half
+    of a transition (see _continue_at_transitions), e.g. a "\\q1" line right
+    after "\\b", "\\p" or a heading. Without these, a poetry line never ends
+    a dash quotation, and the narrator's poetry after a speech (PDT15 AMO
+    6:10-11: a dash speech, then "\\b", then "\\q1 Mira, el SENOR...") was
+    taken as part of the speech."""
+    marks = _paragraph_marks(text, cm)
+    found = set()
+    for idx in range(1, len(marks)):
+        before = marks[idx - 1][1]
+        after = marks[idx][1]
+        if marks[idx - 1][3] and not marks[idx][3]:
+            # The first paragraph after a heading or the chapter number,
+            # even "\m" or a poetry line, is a new paragraph (ZTG LUK
+            # 20:8-9: a dash speech, "\s1", then "\m" for the narrator).
+            found.add(_skip_markers_and_space(text, marks[idx][2]))
+            continue
+        for x, y in _continue_at_pairs:
+            if (_expects_continuer(before, frozenset([x])) and
+                    _expects_continuer(after, frozenset([y]))):
+                # Not after a colon: a citation set out as poetry ("...said
+                # this:", then the words in "\\q1" lines; PDT15 NUM 6:23-24,
+                # ZEC 2:4) goes on with the same sentence.
+                if _prev_nonspace(text, marks[idx][0]) != u':':
+                    found.add(_skip_markers_and_space(text, marks[idx][2]))
+                break
+    return found
 _continue_at_chapter = u'c' in _continue_at_markers
 _continue_at_text_markers = _continue_at_markers - frozenset([u'c'])
 if _continue_at_text_markers:
@@ -795,6 +973,78 @@ if _continue_at_text_markers:
         re.UNICODE)
 else:
     _EXTRA_CONTINUER_MARKER_RE = None
+
+
+def _top_dash_index(stack):
+    for idx in range(len(stack) - 1, -1, -1):
+        if stack[idx].get('dash'):
+            return idx
+    return None
+
+
+def _stack_dash(text, i, end, c, ref, snippet, new_paragraph,
+                line_starts, margin_starts, prose_starts, book_num, ref_at):
+    """A dash, when Settings.xml lists a dash as an alternate opener (see
+    _DASH_ON_STACK). Returns the offset to skip to when it began a run of
+    continuers, else 0."""
+    next_c = _next_nonspace_from(text, end)
+    prev_c = _prev_nonspace(text, i)
+    is_dialogue_position = (i in line_starts) or (prev_c == u':')
+    if i in margin_starts and (_top_dash_index(_state['stack']) is not None or _state['dash_open']):
+        # The attribution after an embedded citation (see the "\m" note in
+        # _checkChapter_impl): closes the open dash quotation.
+        is_dialogue_position = False
+    follows_ok = _is_word_char(next_c) or (next_c is not None and next_c in _OPENER_FOLLOW_PUNCT)
+
+    if new_paragraph and _state['stack']:
+        run = _match_continuer_run(text, i, _state['stack'])
+        if run:
+            for r_char, r_start, r_end in run:
+                _record(r_start, r_end, r_char, 'continuer_reasonable',
+                        ref_at(r_start), _snippet(text, r_start, r_end, r_char))
+            return run[-1][2]
+
+    if is_dialogue_position and follows_ok:
+        if new_paragraph:
+            # A new paragraph starting with a dialogue dash, not with the
+            # continuers of what is open: the dash quotations end, and the
+            # others were not closed (see _close_unfinished).
+            _end_dash_quotes(book_num, ref)
+            if i in prose_starts:
+                if _state['stack']:
+                    _close_unfinished(book_num, ref)
+                else:
+                    _state['dropped'] = []
+        _finish_open_dash()
+        stack = _state['stack']
+        if c in _dash_open_levels:
+            if stack and stack[-1].get('dash'):
+                # A new speaker in the same paragraph ends the last one.
+                _count_dash_end(stack.pop())
+            stack.append({'char': c, 'level': len(stack) + 1, 'ref': ref, 'dash': True})
+        else:
+            # A dash Settings.xml does not list: as in projects without one.
+            _state['dash_open'] = {'char': c, 'ref': ref, 'level': None}
+        _record(i, end, c, 'dash_dialogue', ref, snippet)
+        return 0
+
+    stack = _state['stack']
+    k = _top_dash_index(stack)
+    if k is not None:
+        # An explicit closing dash ("--No se --respondio Cain").
+        opened = stack.pop(k)
+        lvl_dict = _level_usage.setdefault(opened['level'], {})
+        pair = (opened['char'], c)
+        lvl_dict[pair] = lvl_dict.get(pair, 0) + 1
+        _record(i, end, c, 'dash_closing', ref, snippet)
+    elif _state['dash_open']:
+        opened = _state['dash_open']
+        pair = (opened['char'], c)
+        lvl_dict = _level_usage.setdefault(1, {})
+        lvl_dict[pair] = lvl_dict.get(pair, 0) + 1
+        _state['dash_open'] = None
+        _record(i, end, c, 'dash_closing', ref, snippet)
+    return 0
 
 
 def _checkChapter_impl(reference, text, lastChapter):
@@ -840,7 +1090,21 @@ def _checkChapter_impl(reference, text, lastChapter):
     # continuing the SAME paragraph without a new first-line indent (e.g. a
     # narrative attribution clause like "...it is written." following an
     # embedded citation), not a new paragraph/speaker turn the way "\p" is.
-    non_terminating_starts = poetry_starts | margin_starts
+    # Nor does a heading between paragraphs (see HEADING_MARKER_RE): the
+    # quotation goes on in the paragraph after it, which needs the continuer.
+    body_starts = set(
+        _skip_markers_and_space(text, m.end()) for m in PARAGRAPH_MARKER_RE.finditer(text))
+    heading_starts = set(
+        _skip_markers_and_space(text, m.end())
+        for m in HEADING_MARKER_RE.finditer(text)) - body_starts
+    # But a paragraph ContinueAt names after another ("b/q1": a poetry line
+    # after a blank line) is a new paragraph: a dash quotation ends there
+    # unless it starts with the continuer. (Quotations opened with a mark
+    # are not reported there: PDT15 DEU 27:14-26 sets a speech out in "\pi"
+    # paragraphs without continuers, and dropping it there made every
+    # continuer of DEU 28 look like one with nothing open.)
+    transition_starts = _transition_starts(text, cm)
+    non_terminating_starts = (poetry_starts | margin_starts | heading_starts) - transition_starts
 
     # New prose paragraphs, where open quotations must show their continuers
     # (see _close_unfinished); only in projects that use continuers.
@@ -849,6 +1113,20 @@ def _checkChapter_impl(reference, text, lastChapter):
             _skip_markers_and_space(text, m.end())
             for m in PROSE_PARAGRAPH_RE.finditer(text)
             if _expects_continuer(m.group(1), _continue_at_single_markers)) - non_terminating_starts
+        # The first paragraph of a chapter, prose or poetry, when ContinueAt
+        # says so ("c/q1" in PDT15 and DBTALP; a single "p" covers "\p"): a
+        # quotation that goes on from the chapter before must show its
+        # continuers there. (ZTG has no "c": Job's speeches go on into the
+        # next chapter's poetry without them.)
+        if cm:
+            for pm in PARAGRAPH_MARKER_RE.finditer(text, cm.end()):
+                name = text[pm.start() + 1:pm.end()]
+                if any(x == u'c' and _expects_continuer(name, frozenset([y]))
+                       for x, y in _continue_at_pairs):
+                    first = _skip_markers_and_space(text, pm.end())
+                    prose_starts.add(first)
+                    non_terminating_starts.discard(first)
+                break
     else:
         prose_starts = set()
 
@@ -887,6 +1165,8 @@ def _checkChapter_impl(reference, text, lastChapter):
             # -- see non_terminating_starts above.
             if boundary_positions[bi] not in non_terminating_starts:
                 _finish_open_dash()
+                if _DASH_ON_STACK:
+                    _end_dash_quotes(book_num, ref_at(boundary_positions[bi]))
             # A new prose paragraph that starts with no quotation mark at
             # all while quotations are open: they were not closed.
             if boundary_positions[bi] in prose_starts:
@@ -897,11 +1177,21 @@ def _checkChapter_impl(reference, text, lastChapter):
                     # continuers: they are not going on after all.
                     _state['dropped'] = []
             bi += 1
+        # A paragraph that starts with this very mark (left to the handling
+        # below, which first tries it as a continuer).
+        new_paragraph = (bi < nb and boundary_positions[bi] == i and
+                         i not in non_terminating_starts)
         if bi < nb and boundary_positions[bi] == i:
             bi += 1
 
         ref = ref_at(i)
         snippet = _snippet(text, i, end, c)
+
+        if _DASH_ON_STACK and c in _dash_chars:
+            skip_until = max(skip_until, _stack_dash(
+                text, i, end, c, ref, snippet, new_paragraph,
+                line_starts, margin_starts, prose_starts, book_num, ref_at))
+            continue
 
         if c in _dash_chars:
             next_c = _next_nonspace_from(text, end)
@@ -972,7 +1262,10 @@ def _checkChapter_impl(reference, text, lastChapter):
                                  ref_at(r_start), _snippet(text, r_start, r_end, r_char))
                     skip_until = run[-1][2]
                     continue
-                if i in prose_starts:
+                if new_paragraph and _DASH_ON_STACK:
+                    # Dash quotations end with their paragraph.
+                    _end_dash_quotes(book_num, ref)
+                if i in prose_starts and _state['stack']:
                     # Not the continuers of what is open: those quotations
                     # were not closed before this paragraph. This mark is
                     # then judged with nothing open, as below.
@@ -1046,17 +1339,24 @@ def _checkChapter_impl(reference, text, lastChapter):
             next_c = _next_nonspace_from(text, end)
             prev_word = _is_word_char(prev_c)
             next_word = _is_word_char(next_c)
+            next_num = _is_digit(next_c)
+            # Not a verse or chapter number ("\v 19 " then a quote).
+            prev_num = _is_digit(prev_c) and i not in line_starts
             role = _char_role(c)
             if role == u'ambiguous':
                 if prev_word and not next_word:
                     role = u'close'
                 elif next_word and not prev_word:
                     role = u'open'
+                elif not prev_word and not next_word and next_num and not prev_num and c != u'>':
+                    role = u'open'
+                elif not prev_word and not next_word and prev_num and not next_num and c != u'<':
+                    role = u'close'
                 else:
                     role = u'unusual'
 
         if role == u'open':
-            opens_ok = (next_word or
+            opens_ok = (next_word or next_num or
                         (next_c is not None and next_c in _quote_chars) or
                         (next_c is not None and next_c in _OPENER_FOLLOW_PUNCT))
             if opens_ok:
@@ -1067,12 +1367,19 @@ def _checkChapter_impl(reference, text, lastChapter):
             else:
                 _record(i, end, c, 'other_unusual', ref, snippet)
         elif role == u'close':
-            if _state['stack']:
+            if _state['stack'] and not _state['stack'][-1].get('dash'):
                 opened = _state['stack'].pop()
                 lvl = opened['level']
                 pair = (opened['char'], c)
                 lvl_dict = _level_usage.setdefault(lvl, {})
                 lvl_dict[pair] = lvl_dict.get(pair, 0) + 1
+                _record(i, end, c, 'closer_reasonable', ref, snippet)
+            elif _state['stack'] and _dash_closes(_state['stack'][-1], c):
+                # The closing mark Settings.xml gives the dash's level (YUI:
+                # the closing curly double quote) ends the dash quotation.
+                opened = _state['stack'].pop()
+                lvl_dict = _level_usage.setdefault(opened['level'], {})
+                lvl_dict[(opened['char'], c)] = lvl_dict.get((opened['char'], c), 0) + 1
                 _record(i, end, c, 'closer_reasonable', ref, snippet)
             elif _state['dash_open'] and _dash_closes(_state['dash_open'], c):
                 # Settings.xml pairs this dash with this closing mark
@@ -1101,7 +1408,10 @@ def _checkChapter_impl(reference, text, lastChapter):
     # Finish a still-open dash-quote at any paragraph boundary remaining
     # after the last quote/dash character match in this chapter.
     while bi < nb:
-        _finish_open_dash()
+        if boundary_positions[bi] not in non_terminating_starts:
+            _finish_open_dash()
+            if _DASH_ON_STACK:
+                _end_dash_quotes(book_num, ref_at(boundary_positions[bi]))
         if boundary_positions[bi] in prose_starts:
             if _state['stack']:
                 _close_unfinished(book_num, ref_at(boundary_positions[bi]))
@@ -1276,6 +1586,21 @@ def write_html_report(html_path, project_name):
         lines.append(u'</table>')
         lines.append(u'<p><i>Quand un niveau a plus d’un ouvrant, la continuation s’applique à '
                       u'celui qui a ouvert la citation, pas à un ouvrant précis.</i></p>')
+        for cfg in _configured_levels:
+            dash = cfg.get('dash_opener')
+            if not dash:
+                continue
+            own = [d for d in _dash_closers(cfg, dash) if d in _dash_chars]
+            conts = u' '.join(_he(x) for x in _continuers_for(cfg, dash))
+            if own:
+                close_text = u'se ferme par {0} ou à la fin de son paragraphe'.format(_he(own[0]))
+            else:
+                close_text = u'se termine à la fin de son paragraphe'
+            if conts:
+                close_text += u', sauf si le paragraphe suivant commence par la continuation {0}'.format(conts)
+            lines.append(u'<p><i>Settings.xml indique aussi {0} comme ouvrant du niveau {1}&nbsp;: une citation '
+                          u'ouverte par ce tiret {2}. Les citations à l’intérieur sont de niveau {3} ou plus.</i></p>'.format(
+                              _fmt_char(dash), cfg['level'], close_text, cfg['level'] + 1))
 
     # --- Section 3: unclosed / orphan quotes ----------------------------
     lines.append(u'<h2>3. Guillemets non fermés et fermants orphelins</h2>')
@@ -1367,7 +1692,7 @@ _flush_unclosed(_state['prev_book'])
 _directory = _project_directory()
 _links_on = _ptx_goto is not None and _ptx_goto.enabled(_directory)
 if _directory:
-    _html_path = os.path.join(_directory, u'RapportExamenGuillemets.html')
+    _html_path = _shared_report_path(_directory, u'RapportExamenGuillemets.html')
     write_html_report(_html_path, Project)
     os.startfile(_html_path)
     sys.stdout.write(_paratext_list_safe(u'# Rapport HTML : {0}\n'.format(_html_path)))

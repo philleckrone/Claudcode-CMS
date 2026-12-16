@@ -1,0 +1,38 @@
+﻿\check Report of Quotation marks (Mexico)
+\submenu Phil_new
+\script mexico_quotation_examiner.py
+\description Mexico rule version of Report of Quotation marks. With this rule the text of poetry lines (markers q, q1, q2..., qm) counts as a level-1 quotation, so a quotation that starts in a poetry line with nothing else open uses the level-2 marks. Each such quotation is judged by its first mark, both ways are counted in the report (section 2b), and the ones that follow the less-used way are also reported in Paratext's results list. Scans selected books for quotation-mark and dash characters and writes an HTML report summarizing where each is used as an opener, closer, continuer, or in an unusual location, plus a breakdown of quotation-nesting levels and how the actual usage compares to the project's configured Quotation settings. A dash at the start of a paragraph is treated as a possible level-1 quotation (dialogue dash); since dashes conventionally have no matching close, one is considered finished at the end of its paragraph unless an explicit closing dash is found first, which is noted separately. Continuers are only considered at the start of a true paragraph/poetry marker, not a section heading or similar. << and >> are also recognized as quotation marks. Suspicious continuers, orphaned closers, possible mid-word apostrophes, and other unusual placements are also reported directly in Paratext's results list, not just the HTML report.
+\books
+\noText
+\toList
+\utf8
+
+\optionName QuoteCharacters
+\optionLocalizedName Quotation characters to scan
+\optionDescription Characters treated as quotation marks, each scanned individually. Separate each character with a single space so individual characters are easy to tell apart.
+\optionDefault " ' « » ‹ › ‘ ’ ‚ ‛ “ ” „ ‟ < > << >>
+
+\optionName DashCharacters
+\optionLocalizedName Dash characters to scan
+\optionDescription Characters treated as possible dialogue-dash / continuer marks. Default is em dash, horizontal bar, and en dash. Separate each character with a single space so individual characters are easy to tell apart.
+\optionDefault — ― –
+
+\optionName MaxExamples
+\optionLocalizedName Max examples per report section
+\optionDescription Caps how many example references are listed under each report section, to keep the HTML readable. Total counts are unaffected.
+\optionDefault 25
+
+\optionName MxLevel1Openers
+\optionLocalizedName Team rules: level-1 opening marks
+\optionDescription Leave empty to use Settings.xml. Otherwise the marks that open a level-1 quotation, each separated by a space, dashes included (a dash speech has no closing mark and ends with its paragraph unless the next paragraph starts with the continuer). Orizaba Nahuatl (nlv): “ ― —
+\optionDefault
+
+\optionName MxMarksAfterDashOrPoetry
+\optionLocalizedName Team rules: level-2 marks inside a dash speech or poetry
+\optionDescription Leave empty to use Settings.xml. Otherwise the opening and closing mark, separated by a space, of a quotation directly inside a dash speech or a poetry line. Inside a level-1 quotation mark, Settings.xml's level 2 still applies. nlv: “ ”
+\optionDefault
+
+\optionName MxContinuer
+\optionLocalizedName Team rules: continuer
+\optionDescription Leave empty to use Settings.xml. Otherwise the one mark that starts a paragraph that goes on with the open quotations, however many are open. nlv: ’
+\optionDefault

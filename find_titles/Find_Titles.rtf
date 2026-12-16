@@ -3,11 +3,11 @@
 \pard\sa200\sl276\slmult1\f0\fs28\b FIND TITLES\b0\fs22\par
 \par
 \b PURPOSE\b0\par
-Scans selected books and lists the \\mt/\\mt1/\\mt2/\\mt3 main title text found for each book, combined in the order they appear. A book with no \\mt marker at all is listed as missing.\par
+Scans selected books and lists the \\mt/\\mt1/\\mt2/\\mt3 main title text found for each book, combined in the order they appear. Every book chosen is listed, including front and back matter such as GLO or TDX; a book with no \\mt marker at all is listed as "No title".\par
 \par
 Results appear in two places:\par
-- The results list shows one row per book with its \\mt title text (or "missing"), and optionally the \\h running header text. Clicking a row jumps to the relevant marker in the text.\par
-- A FindTitlesReport.html report, listing every book's title text (each \\mt segment styled per usfm.sty/custom.sty) and optionally the \\h running header text, is written to the project folder and opened automatically in your browser after the check runs. Click a column title in the report to sort the table by that column; click it again to reverse the order.\par
+- The results list shows one row per book with its \\mt title text (or "No title"), and optionally the \\h running header text. Clicking a row jumps to the relevant marker in the text.\par
+- A FindTitlesReport.html report, listing every book's title text (each \\mt segment styled per usfm.sty/custom.sty) and optionally the \\h running header text, is written to the project's shared\\Reports folder and opened automatically in your browser after the check runs. Click a column title in the report to sort the table by that column; click it again to reverse the order.\par
 \par
 If anything unexpected happens, a FindTitlesDebug.log file will appear in the project folder with the details - please share its contents so the check can be fixed.\par
 \par
@@ -19,7 +19,7 @@ If anything unexpected happens, a FindTitlesDebug.log file will appear in the pr
 \b OPTIONS\b0\par
 \b SortByTitle\b0\par
 \tab Default:  No\par
-No (default) lists books in canonical scan order. Yes sorts the report alphabetically by \\mt title text instead (accented/diacritic characters are ignored when determining sort order, but are still displayed normally; books with a missing title sort to the end). Overridden by Sort by Header below if that is set to Yes.\par
+No (default) lists books in canonical scan order. Yes sorts the report alphabetically by \\mt title text instead (accented/diacritic characters are ignored when determining sort order, but are still displayed normally; books with no title sort to the end). Overridden by Sort by Header below if that is set to Yes.\par
 \par
 \b DisplayHeader\b0\par
 \tab Default:  Yes\par

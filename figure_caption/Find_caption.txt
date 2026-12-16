@@ -17,7 +17,7 @@ Results appear in two places:
     that figure in the text.
   - A FigureCaptions.html report, listing every figure's reference and its
     actual caption/copyright text and illustration file name, is written
-    to the project folder and opened automatically in your browser after
+    to the project's shared\Reports folder and opened automatically in your browser after
     the check runs.
   - Click a column title in the report to sort the table by that column;
     click it again to reverse the order.

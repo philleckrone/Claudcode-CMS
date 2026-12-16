@@ -16,6 +16,25 @@ except Exception:
 # Optional (ptx_goto.py in the cms folder): lets the reader sort the report's
 # tables by clicking a column title. Without it, or with an older copy, the
 # tables stay in the order written.
+def _shared_report_path(directory, name):
+    # Reports go to <project>\shared\Reports, which Send/Receive shares with
+    # the team. An old copy left in the project folder is removed.
+    def _p(path):
+        return path.encode('mbcs') if isinstance(path, type(u'')) else path
+    reports = os.path.join(directory, u'shared', u'Reports')
+    try:
+        if not os.path.isdir(_p(reports)):
+            os.makedirs(_p(reports))
+    except Exception:
+        return os.path.join(directory, name)
+    old = os.path.join(directory, name)
+    try:
+        if os.path.isfile(_p(old)):
+            os.remove(_p(old))
+    except Exception:
+        pass
+    return os.path.join(reports, name)
+
 def _sort_html(lang):
     try:
         import ptx_goto as _pg
@@ -92,22 +111,18 @@ _only_requested = OnlyCapitalIssues.strip().lower() == u'yes'
 _only_capital = _only_requested and (_check_ft_capitals or _check_after_fr)
 
 # ---------------------------------------------------------------------------
-# Book names (protestant canonical order, 1-66) -- same list used elsewhere
+# Book names (Paratext's book order, 1-123) -- same list used elsewhere
 # in this repo (marker_space/MarkerSpace.py, quotation_examiner.py).
 # ---------------------------------------------------------------------------
 
-BOOK_NAMES = [
-    None,
-    u'GEN', u'EXO', u'LEV', u'NUM', u'DEU', u'JOS', u'JDG', u'RUT',
-    u'1SA', u'2SA', u'1KI', u'2KI', u'1CH', u'2CH', u'EZR', u'NEH',
-    u'EST', u'JOB', u'PSA', u'PRO', u'ECC', u'SNG', u'ISA', u'JER',
-    u'LAM', u'EZK', u'DAN', u'HOS', u'JOL', u'AMO', u'OBA', u'JON',
-    u'MIC', u'NAM', u'HAB', u'ZEP', u'HAG', u'ZEC', u'MAL', u'MAT',
-    u'MRK', u'LUK', u'JHN', u'ACT', u'ROM', u'1CO', u'2CO', u'GAL',
-    u'EPH', u'PHP', u'COL', u'1TH', u'2TH', u'1TI', u'2TI', u'TIT',
-    u'PHM', u'HEB', u'JAS', u'1PE', u'2PE', u'1JN', u'2JN', u'3JN',
-    u'JUD', u'REV',
-]
+BOOK_NAMES = [None] + (
+    u'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO '
+    u'ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT '
+    u'MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE '
+    u'2PE 1JN 2JN 3JN JUD REV TOB JDT ESG WIS SIR BAR LJE S3Y SUS BEL 1MA 2MA 3MA 4MA '
+    u'1ES 2ES MAN PS2 ODA PSS JSA JDB TBS SST DNT BLT XXA XXB XXC XXD XXE XXF XXG FRT '
+    u'BAK OTH 3ES EZA 5EZ 6EZ INT CNC GLO TDX NDX DAG PS3 2BA LBA JUB ENO 1MQ 2MQ 3MQ '
+    u'REP 4BA LAO').split()
 
 
 def _book_label(book_num):
@@ -832,7 +847,7 @@ def write_html_report(html_path, project_name):
 checking.checkAllChapters(checkChapter)
 
 if _directory:
-    _html_path = os.path.join(_directory, u'RapportNotesBasDePage.html')
+    _html_path = _shared_report_path(_directory, u'RapportNotesBasDePage.html')
     try:
         write_html_report(_html_path, Project)
         os.startfile(_open_path(_html_path))

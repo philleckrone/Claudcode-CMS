@@ -1,7 +1,7 @@
 ﻿\check Report of Titles
 \submenu Phil_new
 \script Find_Titles.py
-\description Scans selected books and lists the \mt/\mt1/\mt2/\mt3 main title text found for each book, both in the results list (one row per book) and in an accompanying FindTitlesReport.html (opened automatically), with each \mt segment styled per usfm.sty/custom.sty. A book with no \mt marker at all is listed as missing. Optionally sorts the report alphabetically by \mt title text, or by \h text instead (which overrides sorting by title), and optionally adds a column showing the \h (running header) text for each book. If a FindTitlesDebug.log appears in the project folder, something unexpected happened -- please share it.
+\description Scans selected books and lists the \mt/\mt1/\mt2/\mt3 main title text found for each book, both in the results list (one row per book) and in an accompanying FindTitlesReport.html (saved in the project's shared\Reports folder and opened automatically), with each \mt segment styled per usfm.sty/custom.sty. Every book chosen is listed, including front and back matter such as GLO or TDX; a book with no \mt marker at all is listed as "No title". Optionally sorts the report alphabetically by \mt title text, or by \h text instead (which overrides sorting by title), and optionally adds a column showing the \h (running header) text for each book. If a FindTitlesDebug.log appears in the project folder, something unexpected happened -- please share it.
 \books
 \noText
 \toList
@@ -9,7 +9,7 @@
 
 \optionName SortByTitle
 \optionLocalizedName Sort by Title
-\optionDescription No (default) lists books in canonical scan order. Yes sorts the report alphabetically by \mt title text instead (accented/diacritic characters are ignored when determining sort order, but are still displayed normally; books with a missing title sort to the end). Overridden by Sort by Header below if that is set to Yes.
+\optionDescription No (default) lists books in canonical scan order. Yes sorts the report alphabetically by \mt title text instead (accented/diacritic characters are ignored when determining sort order, but are still displayed normally; books with no title sort to the end). Overridden by Sort by Header below if that is set to Yes.
 \optionDefault No
 
 \optionName DisplayHeader

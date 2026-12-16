@@ -121,6 +121,25 @@ except NameError:
     SkipBeforeVerse = '['
 
 
+def _shared_report_path(directory, name):
+    # Reports go to <project>\shared\Reports, which Send/Receive shares with
+    # the team. An old copy left in the project folder is removed.
+    def _p(path):
+        return path.encode('mbcs') if isinstance(path, type(u'')) else path
+    reports = os.path.join(directory, u'shared', u'Reports')
+    try:
+        if not os.path.isdir(_p(reports)):
+            os.makedirs(_p(reports))
+    except Exception:
+        return os.path.join(directory, name)
+    old = os.path.join(directory, name)
+    try:
+        if os.path.isfile(_p(old)):
+            os.remove(_p(old))
+    except Exception:
+        pass
+    return os.path.join(reports, name)
+
 def _to_yes(value):
     try:
         return value.strip().lower() == 'yes'
@@ -526,7 +545,7 @@ try:
                                'note': u'This check could not be run -- see AllReportsDebug.log.'})
             continue
 
-        _report_path = os.path.join(_directory, _report_filename) if _directory else None
+        _report_path = _shared_report_path(_directory, _report_filename) if _directory else None
 
         # If this check has more than _MAX_ROWS issues, regenerate its report
         # using the check's own write function with a truncated row list
@@ -614,7 +633,7 @@ def _write_combined_report(html_path, project_name, sections):
 
 
 if _directory:
-    _combined_path = os.path.join(_directory, u'AllReportsReport.html')
+    _combined_path = _shared_report_path(_directory, u'AllReportsReport.html')
     try:
         _write_combined_report(_combined_path, Project, _sections)
         os.startfile(_open_path(_combined_path))
